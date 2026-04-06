@@ -1,0 +1,23 @@
+package http
+
+import (
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+)
+
+func NewRouter(handler *HttpHandler) http.Handler {
+	r := chi.NewRouter()
+
+	r.Use(middleware.Logger)    // В консоль пишется каждый запрос
+	r.Use(middleware.Recoverer) // Чтобы сервер не падал при панике
+
+	r.Route("/api", func(r chi.Router) {
+		r.Route("/v1", func(r chi.Router) {
+			r.Get("/spots", handler.GetSpots)
+		})
+	})
+
+	return r
+}
