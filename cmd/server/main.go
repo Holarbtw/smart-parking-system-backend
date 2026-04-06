@@ -1,10 +1,12 @@
 package main
 
 import (
-	"context"
+	_ "context"
 	"fmt"
+	"net/http"
 	"os"
 	"smart-parking-system/internal/adapters/db/postgres"
+	httpAdapter "smart-parking-system/internal/adapters/http"
 	"smart-parking-system/internal/core/services"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -33,13 +35,17 @@ func main() {
 
 	repository := postgres.NewSpotRepository(db)
 	service := services.NewParkingService(repository)
+	h := httpAdapter.NewHttpHandler(service)
+	r := httpAdapter.NewRouter(h)
 
-	spots, err := service.GetSpots(context.Background())
+	http.ListenAndServe(":8080", r)
 
-	for _, s := range spots {
-		fmt.Printf("ID: %d | №: %s | Status: %s | Floor: %d | EmployeeId: %v | CurrentHistoryId: %v | Expires at: %v\n",
-			s.Id, s.Number, s.Status, s.Floor, valOrNil(s.EmployeeId), valOrNil(s.CurrentHistoryId), s.ExpiresAt)
-	}
+	// spots, err := service.GetSpots(context.Background())
+
+	// for _, s := range spots {
+	// 	fmt.Printf("ID: %d | №: %s | Status: %s | Floor: %d | EmployeeId: %v | CurrentHistoryId: %v | Expires at: %v\n",
+	// 		s.Id, s.Number, s.Status, s.Floor, valOrNil(s.EmployeeId), valOrNil(s.CurrentHistoryId), s.ExpiresAt)
+	// }
 }
 
 func valOrNil(p *int) interface{} {
