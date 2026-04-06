@@ -2,15 +2,15 @@ package services
 
 import (
 	"context"
-	"smart-parking-system/internal/adapters/db/postgres"
+	"smart-parking-system/internal/core/ports"
 	"smart-parking-system/internal/domain"
 )
 
 type ParkingService struct {
-	spotRepository *postgres.SpotRepository
+	spotRepository ports.SpotRepository
 }
 
-func NewParkingService(SpotRepository *postgres.SpotRepository) *ParkingService {
+func NewParkingService(SpotRepository ports.SpotRepository) *ParkingService {
 	return &ParkingService{
 		spotRepository: SpotRepository,
 	}
