@@ -7,23 +7,23 @@ import (
 	"os"
 	"smart-parking-system/internal/adapters/db/postgres"
 	httpAdapter "smart-parking-system/internal/adapters/http"
+	"smart-parking-system/internal/config"
 	"smart-parking-system/internal/core/services"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
-	"github.com/joho/godotenv"
 )
 
 func main() {
-	err := godotenv.Load("../.env")
-	if err != nil {
-		fmt.Printf("Failed to load godotenv: %v\n", err)
-		os.Exit(1)
-	}
-	db_user := os.Getenv("DB_USER")
-	db_password := os.Getenv("DB_PASSWORD")
-	db_name := os.Getenv("DB_NAME")
-	dsn := fmt.Sprintf("postgres://%s:%s@localhost:5430/%s?sslmode=disable", db_user, db_password, db_name)
+	cfg := config.GetConfig()
+
+	dsn := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable",
+		cfg.DB.User,
+		cfg.DB.Password,
+		cfg.DB.Host,
+		cfg.DB.Port,
+		cfg.DB.Name,
+	)
 
 	db, err := sqlx.Connect("pgx", dsn)
 	if err != nil {
