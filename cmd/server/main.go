@@ -1,14 +1,18 @@
 package main
 
 import (
-	_ "context"
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
+	"os/signal"
 	"smart-parking-system/internal/adapters/db/postgres"
 	httpAdapter "smart-parking-system/internal/adapters/http"
 	"smart-parking-system/internal/config"
 	"smart-parking-system/internal/core/services"
+	"syscall"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
@@ -36,21 +40,33 @@ func main() {
 	repository := postgres.NewSpotRepository(db)
 	service := services.NewParkingService(repository)
 	h := httpAdapter.NewHttpHandler(service)
-	r := httpAdapter.NewRouter(h)
+	router := httpAdapter.NewRouter(h)
 
-	http.ListenAndServe(":8080", r)
-
-	// spots, err := service.GetSpots(context.Background())
-
-	// for _, s := range spots {
-	// 	fmt.Printf("ID: %d | №: %s | Status: %s | Floor: %d | EmployeeId: %v | CurrentHistoryId: %v | Expires at: %v\n",
-	// 		s.Id, s.Number, s.Status, s.Floor, valOrNil(s.EmployeeId), valOrNil(s.CurrentHistoryId), s.ExpiresAt)
-	// }
-}
-
-func valOrNil(p *int) interface{} {
-	if p == nil {
-		return nil
+	srv := &http.Server{
+		Addr: ":8080",
+		Handler: router,
 	}
-	return *p
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		fmt.Printf("Starting server on %s...\n", srv.Addr)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			fmt.Printf("Server forced to shutdown: %v\n", err)
+		}
+	}()
+
+	<- ctx.Done()
+
+	fmt.Println("\nShutdown signal received. Cleaning up...")
+
+	shutDownContext, close := context.WithTimeout(context.Background(), 5*time.Second)
+	defer close()
+
+	if err := srv.Shutdown(shutDownContext); err != nil{
+		fmt.Printf("Server Shutdown Failed: %+v", err)
+	}
+
+	fmt.Println("Server exited gracefully")
 }
