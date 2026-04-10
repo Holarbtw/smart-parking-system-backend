@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"log/slog"
 	"smart-parking-system/internal/domain"
 	"time"
@@ -12,7 +14,7 @@ import (
 )
 
 type ParkingSpotDB struct {
-	Id               int        `db:"spot_id"`
+	ID               int        `db:"spot_id"`
 	Number           string     `db:"spot_number"`
 	Status           string     `db:"status"`
 	Floor            int        `db:"floor"`
@@ -53,7 +55,7 @@ func (sp *SpotRepository) FindAll(ctx context.Context) ([]domain.ParkingSpot, er
 
 	for i, r := range rows {
 		spots[i] = domain.ParkingSpot{
-			Id:               r.Id,
+			ID:               r.ID,
 			Number:           r.Number,
 			Status:           r.Status,
 			Floor:            r.Floor,
@@ -65,4 +67,35 @@ func (sp *SpotRepository) FindAll(ctx context.Context) ([]domain.ParkingSpot, er
 	}
 
 	return spots, nil
+}
+
+func (sp *SpotRepository) GetById(ctx context.Context, id int) (*domain.ParkingSpot, error) {
+	row := ParkingSpotDB{}
+
+	query := `SELECT spot_id, spot_number, status, floor, center_id, 
+	                 employee_id, current_history_id, expires_at 
+	          		FROM parking_spots
+					WHERE spot_id = $1`
+	err := sp.db.GetContext(ctx, &row, query, id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrSpotNotFound
+		}
+
+		slog.Error("db error", "err", err, "id", id)
+		return nil, err
+	}
+
+	spot := &domain.ParkingSpot{
+		ID:               row.ID,
+		Number:           row.Number,
+		Status:           row.Status,
+		Floor:            row.Floor,
+		CenterId:         row.CenterId,
+		EmployeeId:       row.EmployeeId,
+		CurrentHistoryId: row.CurrentHistoryId,
+		ExpiresAt:        row.ExpiresAt,
+	}
+
+	return spot, nil
 }
