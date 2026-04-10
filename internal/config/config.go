@@ -12,8 +12,8 @@ type Config struct {
 	DB   struct {
 		User     string `env:"DB_USER" env-required:"true"`
 		Password string `env:"DB_PASSWORD" env-required:"true"`
-		Host     string `env:"DB_HOST" env-default:"localhost"`
-		Port     string `env:"DB_PORT" env-default:"5430"`
+		Host     string `env:"DB_HOST" env-default:"db"`
+		Port     string `env:"DB_PORT" env-default:"5432"`
 		Name     string `env:"DB_NAME" env-default:"db"`
 	}
 }
@@ -22,9 +22,11 @@ var config *Config
 var once sync.Once
 
 func GetConfig() *Config {
-	config = &Config{}
 	once.Do(func() {
-		err := cleanenv.ReadConfig("../.env", config)
+		config = &Config{}
+		_ = cleanenv.ReadConfig(".env", config) 
+
+		err := cleanenv.ReadEnv(config)
 		if err != nil {
 			fmt.Printf("Warning: .env file not found or invalid: %v. Using ENV variables.\n", err)
 		}
