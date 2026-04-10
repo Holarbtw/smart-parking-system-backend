@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -19,6 +20,8 @@ import (
 )
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+
 	cfg := config.GetConfig()
 
 	dsn := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable",
@@ -31,11 +34,12 @@ func main() {
 
 	db, err := sqlx.Connect("pgx", dsn)
 	if err != nil {
-		fmt.Printf("Unable to connect to database: %v\n", err)
+		slog.Error("Unable to connect to database", 
+		"err", err)
 		os.Exit(1)
 	}
 	defer db.Close()
-	fmt.Println("Connected successfully with sqlx and pgx!")
+	slog.Info("Connected to db")
 
 	repository := postgres.NewSpotRepository(db)
 	service := services.NewParkingService(repository)
@@ -43,7 +47,7 @@ func main() {
 	router := httpAdapter.NewRouter(h)
 
 	srv := &http.Server{
-		Addr: ":8080",
+		Addr:    ":8080",
 		Handler: router,
 	}
 
@@ -51,22 +55,20 @@ func main() {
 	defer stop()
 
 	go func() {
-		fmt.Printf("Starting server on %s...\n", srv.Addr)
+		slog.Info("server starting", "addr", srv.Addr)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			fmt.Printf("Server forced to shutdown: %v\n", err)
+			slog.Error("Server forced to shutdown",
+			"err", err)
 		}
 	}()
 
-	<- ctx.Done()
-
-	fmt.Println("\nShutdown signal received. Cleaning up...")
+	<-ctx.Done()
 
 	shutDownContext, close := context.WithTimeout(context.Background(), 5*time.Second)
 	defer close()
 
-	if err := srv.Shutdown(shutDownContext); err != nil{
-		fmt.Printf("Server Shutdown Failed: %+v", err)
+	if err := srv.Shutdown(shutDownContext); err != nil {
+		slog.Error("Server Shutdown Failed", 
+		"err", err)
 	}
-
-	fmt.Println("Server exited gracefully")
 }
