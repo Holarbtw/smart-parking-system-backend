@@ -20,6 +20,7 @@ type Config struct {
 
 var config *Config
 var once sync.Once
+
 func GetConfig() *Config {
 	config = &Config{}
 	once.Do(func() {
