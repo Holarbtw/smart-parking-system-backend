@@ -7,4 +7,5 @@ import (
 
 type ParkingService interface {
 	GetSpots(ctx context.Context) ([]domain.ParkingSpot, error)
+	GetSpot(ctx context.Context, id int) (*domain.ParkingSpot, error)
 }
