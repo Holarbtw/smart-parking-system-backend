@@ -23,3 +23,11 @@ func (ps *ParkingService) GetSpots(ctx context.Context) ([]domain.ParkingSpot, e
 	}
 	return data, nil
 }
+
+func (ps *ParkingService) GetSpot(ctx context.Context, id int) (*domain.ParkingSpot, error) {
+	spot, err := ps.spotRepository.GetById(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return spot, nil
+}
