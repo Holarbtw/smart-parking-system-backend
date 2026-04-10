@@ -34,8 +34,8 @@ func main() {
 
 	db, err := sqlx.Connect("pgx", dsn)
 	if err != nil {
-		slog.Error("Unable to connect to database", 
-		"err", err)
+		slog.Error("Unable to connect to database",
+			"err", err)
 		os.Exit(1)
 	}
 	defer db.Close()
@@ -58,7 +58,7 @@ func main() {
 		slog.Info("server starting", "addr", srv.Addr)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("Server forced to shutdown",
-			"err", err)
+				"err", err)
 		}
 	}()
 
@@ -68,7 +68,7 @@ func main() {
 	defer close()
 
 	if err := srv.Shutdown(shutDownContext); err != nil {
-		slog.Error("Server Shutdown Failed", 
-		"err", err)
+		slog.Error("Server Shutdown Failed",
+			"err", err)
 	}
 }

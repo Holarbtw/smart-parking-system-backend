@@ -17,7 +17,10 @@ func NewRouter(handler *HttpHandler) http.Handler {
 
 	r.Route("/api", func(r chi.Router) {
 		r.Route("/v1", func(r chi.Router) {
-			r.Get("/spots", handler.GetSpots)
+			r.Route("/spots", func(r chi.Router){
+				r.Get("/", handler.GetSpots)
+				r.Get("/{id}", handler.GetSpotById)
+			})
 		})
 	})
 
