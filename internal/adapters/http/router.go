@@ -10,7 +10,9 @@ import (
 func NewRouter(handler *HttpHandler) http.Handler {
 	r := chi.NewRouter()
 
-	r.Use(middleware.Logger)    // В консоль пишется каждый запрос
+	r.Use(middleware.RequestID) // Каждому запросу добавляется айди
+
+	r.Use(LoggingMiddleware)    // В консоль пишется каждый запрос
 	r.Use(middleware.Recoverer) // Чтобы сервер не падал при панике
 
 	r.Route("/api", func(r chi.Router) {
