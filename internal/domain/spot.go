@@ -4,7 +4,7 @@ import "time"
 
 // Указатели используются для атрибутов, которые могут отсутствовать
 type ParkingSpot struct {
-	Id               int
+	ID               int
 	Number           string
 	Status           string
 	Floor            int
