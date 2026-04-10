@@ -2,10 +2,11 @@ package postgres
 
 import (
 	"context"
-	"fmt"
+	"log/slog"
 	"smart-parking-system/internal/domain"
 	"time"
 
+	"github.com/go-chi/chi/v5/middleware"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 )
@@ -33,12 +34,19 @@ func NewSpotRepository(db *sqlx.DB) *SpotRepository {
 
 func (sp *SpotRepository) FindAll(ctx context.Context) ([]domain.ParkingSpot, error) {
 	rows := []ParkingSpotDB{}
+
+	requestId := middleware.GetReqID(ctx)
+
 	query := `SELECT spot_id, spot_number, status, floor, center_id, 
 	                 employee_id, current_history_id, expires_at 
 	          		FROM parking_spots`
 	err := sp.db.SelectContext(ctx, &rows, query)
 	if err != nil {
-		return nil, fmt.Errorf("database query failed: %w\n", err)
+		slog.Error("failed to fetch spots from db",
+			"request_id", requestId,
+			"err", err,
+		)
+		return nil, err
 	}
 
 	spots := make([]domain.ParkingSpot, len(rows))
