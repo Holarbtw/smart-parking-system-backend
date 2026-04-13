@@ -1,48 +1,80 @@
 -- +goose Up
-SELECT 'up SQL query';
 
-create table business_centers(
-    id SERIAL primary KEY,
-    name varchar(30) not null,
-    address text not null
+CREATE TABLE business_centers (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    address TEXT NOT NULL,
+    timezone VARCHAR(50) NOT NULL DEFAULT 'UTC'
 );
 
-create table users(
-user_id SERIAL primary KEY,
-first_name varchar(200),
-last_name varchar(200),
-login varchar(50) unique not null check(length(login) >= 6),
-password_hash text not null,
-phone_number VARCHAR(20) NOT NULL CHECK (phone_number ~ '^\+[1-9]\d{1,14}$'),
-email text unique not null check (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'),
-car_number VARCHAR(10) NOT NULL CHECK (car_number ~ '^[АВЕКМНОРСТУХ]{1}\d{3}[АВЕКМНОРСТУХ]{2}\d{2,3}$'),
-center_id int not null references business_centers(id),
-role varchar(20) not null check (role in ('admin', 'user')),
-created_at TIMESTAMPTZ default current_timestamp
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    first_name VARCHAR(200),
+    last_name VARCHAR(200),
+    login VARCHAR(50) NOT NULL,
+    password_hash TEXT NOT NULL,
+    phone_number VARCHAR(20) NOT NULL,
+    email TEXT NOT NULL,
+    center_id INT NOT NULL,
+    role VARCHAR(20) NOT NULL,
+    category VARCHAR(20) NOT NULL,
+    has_remote BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uq_users_login UNIQUE(login),
+    CONSTRAINT uq_users_email UNIQUE(email),
+    CONSTRAINT fk_users_center FOREIGN KEY (center_id) REFERENCES business_centers(id),
+    CONSTRAINT chk_users_login_len CHECK (length(login) >= 6),
+    CONSTRAINT chk_users_role CHECK (role IN ('admin', 'user')),
+    CONSTRAINT chk_users_phone CHECK (phone_number ~ '^\+[1-9]\d{1,14}$'),
+    CONSTRAINT chk_users_email_fmt CHECK (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
 );
 
-create table parking_spots(
-spot_id SERIAL primary key,
-spot_number varchar(10) unique not null,
-status varchar(15) default 'free' check (status in ('free', 'occupied', 'booked')),
-floor int not null,
-center_id int not null references business_centers(id),
-employee_id int references users(user_id),
-current_history_id int,
-expires_at TIMESTAMPTZ
+CREATE TABLE cars (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL,
+    plate_number VARCHAR(15) NOT NULL,
+    brand_model TEXT,
+
+    CONSTRAINT fk_cars_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uq_cars_plate UNIQUE(plate_number),
+    CONSTRAINT chk_cars_plate_fmt CHECK (plate_number ~ '^[АВЕКМНОРСТУХ]{1}\d{3}[АВЕКМНОРСТУХ]{2}\d{2,3}$')
 );
 
-create table history(
-history_id SERIAL primary key,
-spot_id int references parking_spots(spot_id),
-status varchar(15) not null check(status in ('occupied', 'booked')),
-employee_id int references users(user_id),
-started_at TIMESTAMPTZ not null default current_timestamp,
-ended_at TIMESTAMPTZ
+CREATE TABLE parking_spots (
+    id SERIAL PRIMARY KEY,
+    center_id INT NOT NULL,
+    label VARCHAR(10) NOT NULL,
+    floor INT NOT NULL,
+    restriction_group VARCHAR(20) NOT NULL DEFAULT 'none',
+
+    CONSTRAINT fk_spots_center FOREIGN KEY (center_id) REFERENCES business_centers(id) ON DELETE CASCADE,
+    CONSTRAINT uq_spots_center_label UNIQUE(center_id, label)
 );
+
+CREATE TABLE reservations (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL,
+    spot_id INT NOT NULL,
+    car_id INT NOT NULL,
+    status VARCHAR(15) NOT NULL,
+    planned_start TIMESTAMPTZ NOT NULL,
+    planned_end TIMESTAMPTZ NOT NULL,
+    actual_start TIMESTAMPTZ,
+    actual_end TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_res_user FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_res_spot FOREIGN KEY (spot_id) REFERENCES parking_spots(id) ON DELETE CASCADE,
+    CONSTRAINT fk_res_car FOREIGN KEY (car_id) REFERENCES cars(id),
+    CONSTRAINT chk_res_status CHECK (status IN ('planned', 'active', 'completed', 'cancelled', 'no_show')),
+    CONSTRAINT chk_res_times CHECK (planned_start < planned_end)
+);
+
 
 -- +goose Down
-SELECT 'down SQL query';
-drop table if exists history;
-drop table if exists parking_spots;
-drop table if exists users;
+DROP TABLE IF EXISTS reservations;
+DROP TABLE IF EXISTS parking_spots;
+DROP TABLE IF EXISTS cars;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS business_centers;
