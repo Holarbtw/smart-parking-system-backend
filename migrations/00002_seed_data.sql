@@ -46,17 +46,17 @@ INSERT INTO parking_spots (center_id, label, floor, restriction_group) VALUES
 
 
 -- завершенная парковка: Сергей (ID=4) стоял вчера на месте A101 (ID=1)
-INSERT INTO reservations (user_id, spot_id, car_id, status, planned_start, planned_end, actual_start, actual_end) 
-VALUES (4, 1, 4, 'completed', NOW() - INTERVAL '1 day', NOW() - INTERVAL '22 hours', NOW() - INTERVAL '1 day', NOW() - INTERVAL '22 hours');
+INSERT INTO reservations (user_id, spot_id, car_id, status, res_type, planned_start, planned_end, actual_start, actual_end) 
+VALUES (4, 1, 4, 'completed', 'schedule', NOW() - INTERVAL '1 day', NOW() - INTERVAL '22 hours', NOW() - INTERVAL '1 day', NOW() - INTERVAL '22 hours');
 
 -- активная парковка: Павел (ID=2) стоит на месте A102 (ID=2)
 -- машина заехала, статус 'active'
-INSERT INTO reservations (user_id, spot_id, car_id, status, planned_start, planned_end, actual_start) 
-VALUES (2, 2, 2, 'active', NOW() - INTERVAL '2 hours', NOW() + INTERVAL '2 hours', NOW() - INTERVAL '2 hours');
+INSERT INTO reservations (user_id, spot_id, car_id, status,res_type, planned_start, planned_end, actual_start) 
+VALUES (2, 2, 2, 'active', 'schedule', NOW() - INTERVAL '2 hours', NOW() + INTERVAL '2 hours', NOW() - INTERVAL '2 hours');
 
 -- будущая бронь: Анна (ID=3) забронировала HR-место (ID=4) на час вперёд
-INSERT INTO reservations (user_id, spot_id, car_id, status, planned_start, planned_end) 
-VALUES (3, 4, 3, 'planned', NOW(), NOW() + INTERVAL '1 hour');
+INSERT INTO reservations (user_id, spot_id, car_id, status, res_type, planned_start, planned_end) 
+VALUES (3, 4, 3, 'planned', 'hold', NOW(), NOW() + INTERVAL '1 hour');
 
 
 -- +goose Down
