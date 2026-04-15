@@ -15,12 +15,10 @@ func NewRouter(handler *HttpHandler) http.Handler {
 	r.Use(LoggingMiddleware)    // В консоль пишется каждый запрос
 	r.Use(middleware.Recoverer) // Чтобы сервер не падал при панике
 
-	r.Route("/api", func(r chi.Router) {
-		r.Route("/v1", func(r chi.Router) {
-			r.Route("/spots", func(r chi.Router){
-				r.Get("/", handler.GetSpots)
-				r.Get("/{id}", handler.GetSpotById)
-			})
+	r.Route("/api/v1", func(r chi.Router) {
+		r.Route("/business-centers/{bc_id}", func(r chi.Router) {
+			r.Get("/spots", handler.GetSpots)
+			r.Get("/spots/{id}", handler.GetSpotById)
 		})
 	})
 
