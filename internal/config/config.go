@@ -24,7 +24,7 @@ var once sync.Once
 func GetConfig() *Config {
 	once.Do(func() {
 		config = &Config{}
-		_ = cleanenv.ReadConfig(".env", config) 
+		_ = cleanenv.ReadConfig(".env", config)
 
 		err := cleanenv.ReadEnv(config)
 		if err != nil {
