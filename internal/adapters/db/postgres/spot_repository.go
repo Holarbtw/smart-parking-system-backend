@@ -2,8 +2,9 @@ package postgres
 
 import (
 	"context"
-	// "database/sql"
-	// "errors"
+	"database/sql"
+	"errors"
+
 	"log/slog"
 	"smart-parking-system/internal/domain"
 	"time"
@@ -82,81 +83,91 @@ where ps.center_id = $1`
 
 	spots := make([]domain.ParkingSpot, len(rows))
 	for i, row := range rows {
-		spot := domain.ParkingSpot{
-			ID:               row.ID,
-			CenterID:         row.CenterID,
-			Label:            row.Label,
-			Floor:            row.Floor,
-			RestrictionGroup: domain.Category(row.RestrictionGroup),
-		}
+		spot := mapRowToSpot(row)
 
-		if row.UserID != nil {
-			spot.OccupiedBy = &domain.User{
-				ID:          *row.UserID,
-				FirstName:   *row.FirstName,
-				LastName:    *row.LastName,
-				Email:       *row.Email,
-				PhoneNumber: *row.PhoneNumber,
-				Category:    domain.Category(*row.Category),
-				HasRemote:   *row.HasRemote,
-			}
-
-			if *row.ResStatus == "active" {
-				spot.Status = domain.SpotStatusOccupied
-			} else {
-				spot.Status = domain.SpotStatusBooked
-			}
-		} else {
-			spot.Status = domain.SpotStatusFree
-		}
-
-		if row.CarID != nil {
-			spot.OccupiedByCar = &domain.Car{
-				ID:          *row.CarID,
-				PlateNumber: *row.PlateNumber,
-				BrandModel:  *row.BrandModel,
-			}
-		}
-
-		if row.PlannedEnd != nil {
-			spot.CurrentReservation = &domain.Reservation{
-				PlannedEnd: *row.PlannedEnd,
-			}
-		}
-
-		spots[i] = spot
+		spots[i] = *spot
 	}
 
 	return spots, nil
 }
 
 func (sp *SpotRepository) GetSpotWithStatusByID(ctx context.Context, centerID, id int) (*domain.ParkingSpot, error) {
-	// row := ParkingSpotDB{}
+	row := spotRow{}
 
-	// query := `SELECT spot_id, spot_number, status, floor, center_id,
-	//                  employee_id, current_history_id, expires_at
-	//           		FROM parking_spots
-	// 				WHERE spot_id = $1`
-	// err := sp.db.GetContext(ctx, &row, query, id)
-	// if err != nil {
-	// 	if errors.Is(err, sql.ErrNoRows) {
-	// 		return nil, domain.ErrSpotNotFound
-	// 	}
+	query := `select 
+	ps.id as "spot_id", 
+	ps.center_id,
+	ps.label,
+	ps.floor,
+	res.status as "reservation_status",
+	res.planned_end,
+	ps.restriction_group,
+	u.id as "user_id",
+	u.first_name, u.last_name, u.email, u.phone_number, u.category, u.has_remote,
+	c.id as "car_id", c.plate_number, c.brand_model 
+from parking_spots ps left join reservations res on 
+	ps.id = res.spot_id and 
+	(res.status = 'active' or 
+	res.status = 'planned' and now() between res.planned_start and res.planned_end)
+	left join users u on res.user_id = u.id left join cars c on res.car_id = c.id
+where ps.center_id = $1 and ps.id = $2`
+	err := sp.db.GetContext(ctx, &row, query, centerID, id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrSpotNotFound
+		}
 
-	// 	slog.Error("db error", "err", err, "id", id)
-	// 	return nil, err
-	// }
+		slog.Error("db error", "err", err, "id", id)
+		return nil, err
+	}
 
-	// spot := &domain.ParkingSpot{
-	// 	ID:               row.ID,
-	// 	Number:           row.Number,
-	// 	Status:           row.Status,
-	// 	Floor:            row.Floor,
-	// 	CenterId:         row.CenterId,
-	// 	EmployeeId:       row.EmployeeId,
-	// 	CurrentHistoryId: row.CurrentHistoryId,
-	// 	ExpiresAt:        row.ExpiresAt,
-	// }
+	spot := mapRowToSpot(row)
 
-	return nil, nil
+	return spot, nil
+}
+
+
+func mapRowToSpot(row spotRow) *domain.ParkingSpot{
+	spot := &domain.ParkingSpot{
+		ID:               row.ID,
+		CenterID:         row.CenterID,
+		Label:            row.Label,
+		Floor:            row.Floor,
+		RestrictionGroup: domain.Category(row.RestrictionGroup),
+	}
+
+	if row.UserID != nil {
+		spot.OccupiedBy = &domain.User{
+			ID:          *row.UserID,
+			FirstName:   *row.FirstName,
+			LastName:    *row.LastName,
+			Email:       *row.Email,
+			PhoneNumber: *row.PhoneNumber,
+			Category:    domain.Category(*row.Category),
+			HasRemote:   *row.HasRemote,
+		}
+
+		if *row.ResStatus == "active" {
+			spot.Status = domain.SpotStatusOccupied
+		} else {
+			spot.Status = domain.SpotStatusBooked
+		}
+	} else {
+		spot.Status = domain.SpotStatusFree
+	}
+
+	if row.CarID != nil {
+		spot.OccupiedByCar = &domain.Car{
+			ID:          *row.CarID,
+			PlateNumber: *row.PlateNumber,
+			BrandModel:  *row.BrandModel,
+		}
+	}
+
+	if row.PlannedEnd != nil {
+		spot.CurrentReservation = &domain.Reservation{
+			PlannedEnd: *row.PlannedEnd,
+		}
+	}
+	return spot
 }
