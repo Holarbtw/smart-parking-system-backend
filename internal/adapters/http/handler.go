@@ -55,37 +55,40 @@ func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 }
 
 func (handler *HttpHandler) GetSpotById(w http.ResponseWriter, req *http.Request) {
-	// idStr := chi.URLParam(req, "id")
+	bcStr := chi.URLParam(req, "bc_id")
+	bcID, err := strconv.Atoi(bcStr)
+	if err != nil {
+		http.Error(w, "invalid business center id format", http.StatusNotFound)
+		return
+	}
 
-	// id, err := strconv.Atoi(idStr)
-	// if err != nil {
-	// 	http.Error(w, "invalid id format", http.StatusBadRequest)
-	// 	return
-	// }
+	idStr := chi.URLParam(req, "id")
 
-	// spot, err := handler.service.GetSpot(req.Context(), id)
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		http.Error(w, "invalid id format", http.StatusBadRequest)
+		return
+	}
 
-	// if err != nil {
-	// 	if errors.Is(err, domain.ErrSpotNotFound) {
-	// 		http.Error(w, err.Error(), http.StatusNotFound)
-	// 		return
-	// 	}
+	spot, err := handler.service.GetSpot(req.Context(), bcID, id)
 
-	// 	http.Error(w, "internal server error", http.StatusInternalServerError)
-	// 	return
-	// }
+	if err != nil {
+		if errors.Is(err, domain.ErrSpotNotFound) {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
 
-	// // response := ParkingSpotHttp{
-	// // 	ID:         spot.ID,
-	// // 	Number:     spot.Number,
-	// // 	Status:     spot.Status,
-	// // 	Floor:      spot.Floor,
-	// // 	CenterId:   spot.CenterId,
-	// // 	EmployeeId: spot.EmployeeId,
-	// // }
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	// Пока нет авторизации юзер всегда админ
+	userRole := domain.RoleAdmin
+
+	response := mapSpotToResponse(*spot, userRole)
 
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(nil)
+	json.NewEncoder(w).Encode(response)
 }
 
 func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSpotHttp {
