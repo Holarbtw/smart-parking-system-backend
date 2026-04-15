@@ -1,0 +1,33 @@
+package domain
+
+import "time"
+
+type ReservationStatus string
+type ReservationType string
+
+const(
+	ResTypeHold ReservationType = "hold"
+	ResTypeSchedule ReservationType = "schedule"
+)
+
+const(
+	ResStatusPlanned ReservationStatus = "planned"
+	ResStatusActive ReservationStatus = "active"
+	ResStatusCompleted ReservationStatus = "completed"
+	ResStatusCancelled ReservationStatus = "cancelled"
+	ResStatusNoShow ReservationStatus = "no_show"
+)
+
+type Reservation struct {
+	ID              int
+	UserID          int
+	SpotID          int
+	CarID           int
+	Status          ReservationStatus
+	Type ReservationType
+	PlannedStart    time.Time
+	PlannedEnd time.Time
+	ActualStart *time.Time
+	ActualEnd *time.Time
+	CreatedAt time.Time
+}
