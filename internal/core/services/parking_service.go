@@ -25,9 +25,9 @@ func (ps *ParkingService) GetSpots(ctx context.Context, centerID int) ([]domain.
 }
 
 func (ps *ParkingService) GetSpot(ctx context.Context, centerID, id int) (*domain.ParkingSpot, error) {
-	// spot, err := ps.spotRepository.GetById(ctx, id)
-	// if err != nil {
-	// 	return nil, err
-	// }
-	return nil, nil
+	spot, err := ps.spotRepository.GetSpotWithStatusByID(ctx, centerID, id)
+	if err != nil {
+		return nil, err
+	}
+	return spot, nil
 }
