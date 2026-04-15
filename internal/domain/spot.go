@@ -1,15 +1,22 @@
 package domain
 
-import "time"
+type SpotStatus string
 
-// Указатели используются для атрибутов, которые могут отсутствовать
+const(
+	SpotStatusFree SpotStatus = "free"
+	SpotStatusBooked SpotStatus = "booked"
+	SpotStatusOccupied SpotStatus = "occupied"
+)
+
 type ParkingSpot struct {
 	ID               int
-	Number           string
-	Status           string
+	CenterID           int
+	Label           string
 	Floor            int
-	CenterId         int
-	EmployeeId       *int
-	CurrentHistoryId *int
-	ExpiresAt        *time.Time
+	Status SpotStatus
+	RestrictionGroup Category
+
+	CurrentReservation *Reservation
+	OccupiedBy *User
+	OccupiedByCar *Car
 }
