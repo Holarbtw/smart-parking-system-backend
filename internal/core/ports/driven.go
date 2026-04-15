@@ -6,6 +6,6 @@ import (
 )
 
 type SpotRepository interface {
-	FindAll(ctx context.Context) ([]domain.ParkingSpot, error)
-	GetById(ctx context.Context, id int) (*domain.ParkingSpot, error)
+	GetSpotsWithStatus(ctx context.Context, centerID int) ([]domain.ParkingSpot, error)
+	GetSpotWithStatusByID(ctx context.Context, centerID, spotID int) (*domain.ParkingSpot, error)
 }
