@@ -22,8 +22,18 @@ func NewHttpHandler(service ports.ParkingService) *HttpHandler {
 }
 
 func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
-	data, err := handler.service.GetSpots(req.Context())
+	bcStr := chi.URLParam(req, "bc_id")
+	bcID, err := strconv.Atoi(bcStr)
 	if err != nil {
+		http.Error(w, "invalid business center id format", http.StatusNotFound)
+		return
+	}
+	data, err := handler.service.GetSpots(req.Context(), bcID)
+	if err != nil {
+		if errors.Is(err, domain.ErrNoSpotsForBusinessCenter) {
+			http.Error(w, domain.ErrNoSpotsForBusinessCenter.Error(), http.StatusBadRequest)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -32,15 +42,11 @@ func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 
 	spots := make([]ParkingSpotHttp, len(data))
 
-	for i, r := range data {
-		spots[i] = ParkingSpotHttp{
-			ID:         r.ID,
-			Number:     r.Number,
-			Status:     r.Status,
-			Floor:      r.Floor,
-			CenterId:   r.CenterId,
-			EmployeeId: r.EmployeeId,
-		}
+	// Пока нет авторизации юзер всегда админ
+	userRole := domain.RoleAdmin
+
+	for i, d := range data {
+		spots[i] = mapSpotToResponse(d, userRole)
 	}
 
 	w.WriteHeader(http.StatusOK)
@@ -49,35 +55,73 @@ func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 }
 
 func (handler *HttpHandler) GetSpotById(w http.ResponseWriter, req *http.Request) {
-	idStr := chi.URLParam(req, "id")
+	// idStr := chi.URLParam(req, "id")
 
-	id, err := strconv.Atoi(idStr)
-	if err != nil {
-		http.Error(w, "invalid id format", http.StatusBadRequest)
-		return
-	}
+	// id, err := strconv.Atoi(idStr)
+	// if err != nil {
+	// 	http.Error(w, "invalid id format", http.StatusBadRequest)
+	// 	return
+	// }
 
-	spot, err := handler.service.GetSpot(req.Context(), id)
+	// spot, err := handler.service.GetSpot(req.Context(), id)
 
-	if err != nil {
-		if errors.Is(err, domain.ErrSpotNotFound) {
-			http.Error(w, err.Error(), http.StatusNotFound)
-			return
-		}
+	// if err != nil {
+	// 	if errors.Is(err, domain.ErrSpotNotFound) {
+	// 		http.Error(w, err.Error(), http.StatusNotFound)
+	// 		return
+	// 	}
 
-		http.Error(w, "internal server error", http.StatusInternalServerError)
-		return
-	}
+	// 	http.Error(w, "internal server error", http.StatusInternalServerError)
+	// 	return
+	// }
 
-	response := ParkingSpotHttp{
-		ID:         spot.ID,
-		Number:     spot.Number,
-		Status:     spot.Status,
-		Floor:      spot.Floor,
-		CenterId:   spot.CenterId,
-		EmployeeId: spot.EmployeeId,
-	}
+	// // response := ParkingSpotHttp{
+	// // 	ID:         spot.ID,
+	// // 	Number:     spot.Number,
+	// // 	Status:     spot.Status,
+	// // 	Floor:      spot.Floor,
+	// // 	CenterId:   spot.CenterId,
+	// // 	EmployeeId: spot.EmployeeId,
+	// // }
 
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(&response)
+	json.NewEncoder(w).Encode(nil)
+}
+
+func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSpotHttp {
+	resp := ParkingSpotHttp{
+		ID:               s.ID,
+		CenterId:         s.CenterID,
+		Floor:            s.Floor,
+		Label:            s.Label,
+		Status:           string(s.Status),
+		RestrictionGroup: string(s.RestrictionGroup),
+	}
+
+	if s.CurrentReservation != nil {
+		resp.Reservation = &ReservationHttp{
+			PlannedEnd: &s.CurrentReservation.PlannedEnd,
+		}
+	}
+
+	if userRole == domain.RoleAdmin {
+		if s.OccupiedBy != nil {
+			resp.User = &UserHttp{
+				UserID:      s.OccupiedBy.ID,
+				FirstName:   s.OccupiedBy.FirstName,
+				LastName:    s.OccupiedBy.LastName,
+				Email:       s.OccupiedBy.Email,
+				PhoneNumber: s.OccupiedBy.PhoneNumber,
+				Category:    string(s.OccupiedBy.Category),
+				HasRemote:   s.OccupiedBy.HasRemote,
+			}
+
+			resp.Car = &CarHttp{
+				CarID:       s.OccupiedByCar.ID,
+				PlateNumber: s.OccupiedByCar.PlateNumber,
+				BrandModel:  s.OccupiedByCar.BrandModel,
+			}
+		}
+	}
+	return resp
 }
