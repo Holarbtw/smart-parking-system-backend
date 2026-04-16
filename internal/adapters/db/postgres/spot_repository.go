@@ -126,8 +126,75 @@ where ps.center_id = $1 and ps.id = $2`
 	return spot, nil
 }
 
+func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Reservation) error {
+	query := `select count(*)
+					from reservations
+					where spot_id = $1 
+						and status not in ('no_show', 'completed', 'cancelled') 
+						and planned_start < $3
+						and planned_end > $2`
+	locker := `select ps.restriction_group, ps.center_id from parking_spots ps where ps.id = $1 for update`
+	userRow := `select u.center_id, u.category from users u where u.id = $1`
 
-func mapRowToSpot(row spotRow) *domain.ParkingSpot{
+	tx, err := sp.db.BeginTxx(ctx, nil)
+	defer tx.Rollback()
+	if err != nil {
+		slog.Error("error during transaction", "err", err.Error())
+		return err
+	}
+
+	// Блокируем выбранное парковочное место, чтобы с ним работал только один пользователь
+	var spot struct {
+		CenterID         int    `db:"center_id"`
+		RestrictionGroup string `db:"restriction_group"`
+	}
+	err = tx.GetContext(ctx, &spot, locker, res.SpotID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.ErrSpotNotFound
+		}
+		return err
+	}
+
+	var user struct {
+		CenterID int    `db:"center_id"`
+		Category string `db:"category"`
+	}
+	err = tx.GetContext(ctx, &user, userRow, res.UserID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.ErrUserNotFound
+		}
+		return err
+	}
+
+	if user.CenterID != spot.CenterID {
+		return domain.ErrUserFromDifferentCenter
+	}
+
+	if spot.RestrictionGroup != string(domain.CategoryNone) && user.Category != spot.RestrictionGroup {
+		return domain.ErrNoAccessToSpot
+	}
+
+	var count int
+	err = tx.GetContext(ctx, &count, query, res.SpotID, res.PlannedStart, res.PlannedEnd)
+
+	if count > 0 {
+		return domain.ErrSpotIsAlreadyBooked
+	}
+
+	bookingQuery := `insert into reservations (user_id, spot_id, car_id, status, res_type, planned_start, planned_end) 
+							values($1, $2, $3, 'planned', $4, $5, $6)`
+	_, err = tx.ExecContext(ctx, bookingQuery, res.UserID, res.SpotID, res.CarID, res.Type, res.PlannedStart, res.PlannedEnd)
+
+	if err != nil {
+		slog.Error("insertion in DB error", "err", err)
+		return err
+	}
+	return tx.Commit()
+}
+
+func mapRowToSpot(row spotRow) *domain.ParkingSpot {
 	spot := &domain.ParkingSpot{
 		ID:               row.ID,
 		CenterID:         row.CenterID,
