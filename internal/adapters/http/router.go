@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	httpSwagger "github.com/swaggo/http-swagger"
 )
 
 func NewRouter(handler *HttpHandler) http.Handler {
@@ -15,6 +16,7 @@ func NewRouter(handler *HttpHandler) http.Handler {
 	r.Use(LoggingMiddleware)    // В консоль пишется каждый запрос
 	r.Use(middleware.Recoverer) // Чтобы сервер не падал при панике
 
+	r.Get("/swagger/*", httpSwagger.WrapHandler)
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/business-centers/{bc_id}", func(r chi.Router) {
 			r.Get("/spots", handler.GetSpots)

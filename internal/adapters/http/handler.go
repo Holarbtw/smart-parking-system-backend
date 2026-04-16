@@ -21,17 +21,26 @@ func NewHttpHandler(service ports.ParkingService) *HttpHandler {
 	}
 }
 
+// @Summary returns all parking spots
+// @Tags spots
+// @Produce json
+// @Param bc_id path int true "business center id"
+// @Success 200 {array} ParkingSpotHttp "list of spots"
+// @Failure 400 {string} string "invalid business center id format"
+// @Failure 404 {string} string "business center not found"
+// @Failure 500 {string} string "internal server error"
+// @Router /business-centers/{bc_id}/spots [get]
 func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 	bcStr := chi.URLParam(req, "bc_id")
 	bcID, err := strconv.Atoi(bcStr)
 	if err != nil {
-		http.Error(w, "invalid business center id format", http.StatusNotFound)
+		http.Error(w, "invalid business center id format", http.StatusBadRequest)
 		return
 	}
 	data, err := handler.service.GetSpots(req.Context(), bcID)
 	if err != nil {
 		if errors.Is(err, domain.ErrNoSpotsForBusinessCenter) {
-			http.Error(w, domain.ErrNoSpotsForBusinessCenter.Error(), http.StatusBadRequest)
+			http.Error(w, domain.ErrNoSpotsForBusinessCenter.Error(), http.StatusNotFound)
 			return
 		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -54,6 +63,16 @@ func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 
 }
 
+// @Summary returns parking spot by id
+// @Tags spots
+// @Produce json
+// @Param bc_id path int true "business center id"
+// @Param id path int true "parking spot id"
+// @Success 200 {object} ParkingSpotHttp "parking spot"
+// @Failure 400 {string} string "invalid business center id or spot id format"
+// @Failure 404 {string} string "parking spot not found"
+// @Failure 500 {string} string "internal server error"
+// @Router /business-centers/{bc_id}/spots/{id} [get]
 func (handler *HttpHandler) GetSpotById(w http.ResponseWriter, req *http.Request) {
 	bcStr := chi.URLParam(req, "bc_id")
 	bcID, err := strconv.Atoi(bcStr)
