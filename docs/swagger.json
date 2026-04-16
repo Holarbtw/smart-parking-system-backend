@@ -1,0 +1,196 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "title": "Smart parking system API",
+        "contact": {},
+        "version": "1.0"
+    },
+    "host": "localhost:8080",
+    "basePath": "/api/v1",
+    "paths": {
+        "/business-centers/{bc_id}/spots": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "spots"
+                ],
+                "summary": "returns all parking spots",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "business center id",
+                        "name": "bc_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "list of spots",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid business center id format",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "business center not found",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "internal server error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/business-centers/{bc_id}/spots/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "spots"
+                ],
+                "summary": "returns parking spot by id",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "business center id",
+                        "name": "bc_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "parking spot id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "parking spot",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid business center id or spot id format",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "parking spot not found",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "internal server error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "internal_adapters_http.CarHttp": {
+            "type": "object",
+            "properties": {
+                "brand_model": {
+                    "type": "string"
+                },
+                "car_id": {
+                    "type": "integer"
+                },
+                "plate_number": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_adapters_http.ParkingSpotHttp": {
+            "type": "object",
+            "properties": {
+                "car": {
+                    "$ref": "#/definitions/internal_adapters_http.CarHttp"
+                },
+                "center_id": {
+                    "type": "integer"
+                },
+                "floor": {
+                    "type": "integer"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "reservation": {
+                    "$ref": "#/definitions/internal_adapters_http.ReservationHttp"
+                },
+                "restriction_group": {
+                    "type": "string"
+                },
+                "spot_id": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/internal_adapters_http.UserHttp"
+                }
+            }
+        },
+        "internal_adapters_http.ReservationHttp": {
+            "type": "object",
+            "properties": {
+                "planned_end": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_adapters_http.UserHttp": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "has_remote": {
+                    "type": "boolean"
+                },
+                "last_name": {
+                    "type": "string"
+                },
+                "phone_number": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "integer"
+                }
+            }
+        }
+    }
+}

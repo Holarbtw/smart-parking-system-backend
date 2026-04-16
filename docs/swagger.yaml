@@ -1,0 +1,128 @@
+basePath: /api/v1
+definitions:
+  internal_adapters_http.CarHttp:
+    properties:
+      brand_model:
+        type: string
+      car_id:
+        type: integer
+      plate_number:
+        type: string
+    type: object
+  internal_adapters_http.ParkingSpotHttp:
+    properties:
+      car:
+        $ref: '#/definitions/internal_adapters_http.CarHttp'
+      center_id:
+        type: integer
+      floor:
+        type: integer
+      label:
+        type: string
+      reservation:
+        $ref: '#/definitions/internal_adapters_http.ReservationHttp'
+      restriction_group:
+        type: string
+      spot_id:
+        type: integer
+      status:
+        type: string
+      user:
+        $ref: '#/definitions/internal_adapters_http.UserHttp'
+    type: object
+  internal_adapters_http.ReservationHttp:
+    properties:
+      planned_end:
+        type: string
+    type: object
+  internal_adapters_http.UserHttp:
+    properties:
+      category:
+        type: string
+      email:
+        type: string
+      first_name:
+        type: string
+      has_remote:
+        type: boolean
+      last_name:
+        type: string
+      phone_number:
+        type: string
+      user_id:
+        type: integer
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  title: Smart parking system API
+  version: "1.0"
+paths:
+  /business-centers/{bc_id}/spots:
+    get:
+      parameters:
+      - description: business center id
+        in: path
+        name: bc_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: list of spots
+          schema:
+            items:
+              $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
+            type: array
+        "400":
+          description: invalid business center id format
+          schema:
+            type: string
+        "404":
+          description: business center not found
+          schema:
+            type: string
+        "500":
+          description: internal server error
+          schema:
+            type: string
+      summary: returns all parking spots
+      tags:
+      - spots
+  /business-centers/{bc_id}/spots/{id}:
+    get:
+      parameters:
+      - description: business center id
+        in: path
+        name: bc_id
+        required: true
+        type: integer
+      - description: parking spot id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: parking spot
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
+        "400":
+          description: invalid business center id or spot id format
+          schema:
+            type: string
+        "404":
+          description: parking spot not found
+          schema:
+            type: string
+        "500":
+          description: internal server error
+          schema:
+            type: string
+      summary: returns parking spot by id
+      tags:
+      - spots
+swagger: "2.0"
