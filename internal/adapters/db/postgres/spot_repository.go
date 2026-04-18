@@ -133,6 +133,10 @@ func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Res
 						and status not in ('no_show', 'completed', 'cancelled') 
 						and planned_start < $3
 						and planned_end > $2`
+	bookingCheckQuery := `select count(*) from reservations 
+					where user_id = $1 
+  						and status in ('planned', 'active')
+  						and (planned_start < $3 and planned_end > $2)`
 	locker := `select ps.restriction_group, ps.center_id from parking_spots ps where ps.id = $1 for update`
 	userRow := `select u.center_id, u.category from users u where u.id = $1`
 
@@ -178,9 +182,21 @@ func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Res
 
 	var count int
 	err = tx.GetContext(ctx, &count, query, res.SpotID, res.PlannedStart, res.PlannedEnd)
+	if err != nil{
+		return err
+	}
 
 	if count > 0 {
 		return domain.ErrSpotIsAlreadyBooked
+	}
+
+	var bookings int
+	err = tx.GetContext(ctx, &bookings, bookingCheckQuery, res.UserID, res.PlannedStart, res.PlannedEnd)
+	if err != nil{
+		return err
+	}
+	if bookings > 0{
+		return domain.ErrUserHasOverlappingReservation
 	}
 
 	bookingQuery := `insert into reservations (user_id, spot_id, car_id, status, res_type, planned_start, planned_end) 
