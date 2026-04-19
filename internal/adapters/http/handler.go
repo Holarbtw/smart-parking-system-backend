@@ -3,12 +3,15 @@ package http
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"smart-parking-system/internal/core/ports"
 	"smart-parking-system/internal/domain"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 )
 
 type HttpHandler struct {
@@ -21,14 +24,14 @@ func NewHttpHandler(service ports.ParkingService) *HttpHandler {
 	}
 }
 
-// @Summary returns all parking spots
+// @Summary Returns all parking spots
 // @Tags spots
 // @Produce json
 // @Param bc_id path int true "business center id"
-// @Success 200 {array} ParkingSpotHttp "list of spots"
-// @Failure 400 {string} string "invalid business center id format"
-// @Failure 404 {string} string "business center not found"
-// @Failure 500 {string} string "internal server error"
+// @Success 200 {array} ParkingSpotHttp "List of spots"
+// @Failure 400 {string} string "Invalid business center id format"
+// @Failure 404 {string} string "Business center not found"
+// @Failure 500 {string} string "Internal server error"
 // @Router /business-centers/{bc_id}/spots [get]
 func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 	bcStr := chi.URLParam(req, "bc_id")
@@ -63,15 +66,15 @@ func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 
 }
 
-// @Summary returns parking spot by id
+// @Summary Returns parking spot by id
 // @Tags spots
 // @Produce json
 // @Param bc_id path int true "business center id"
 // @Param id path int true "parking spot id"
-// @Success 200 {object} ParkingSpotHttp "parking spot"
-// @Failure 400 {string} string "invalid business center id or spot id format"
-// @Failure 404 {string} string "parking spot not found"
-// @Failure 500 {string} string "internal server error"
+// @Success 200 {object} ParkingSpotHttp "Parking spot"
+// @Failure 400 {string} string "Invalid business center id or spot id format"
+// @Failure 404 {string} string "Parking spot not found"
+// @Failure 500 {string} string "Internal server error"
 // @Router /business-centers/{bc_id}/spots/{id} [get]
 func (handler *HttpHandler) GetSpotById(w http.ResponseWriter, req *http.Request) {
 	bcStr := chi.URLParam(req, "bc_id")
@@ -108,6 +111,94 @@ func (handler *HttpHandler) GetSpotById(w http.ResponseWriter, req *http.Request
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(response)
+}
+
+// @Summary Creates booking reservation
+// @Description Creates a reservation. For 'hold' type, start_time and end_time are ignored (set to 1 hour from now).
+// @Description For 'schedule' type, both time fields are needed.
+// @Tags reservations
+// @Accept json
+// @Produce json
+// @Param X-User-Id header int true "User ID for temporary authorization"
+// @Param input body ReservationRequest true "Reservation Details"
+// @Success 201 {object} createReservation "Reservation created successfully"
+// @Failure 400 {string} string "Invalid input (bad interval, past date, etc.)"
+// @Failure 403 {string} string "Permission denied (different BC or category)"
+// @Failure 409 {string} string "Conflict (spot busy or user busy)"
+// @Failure 500 {string} string "Internal server error"
+// @Router /reservations [post]
+func (handler *HttpHandler) CreateReservation(w http.ResponseWriter, req *http.Request) {
+	if !strings.HasPrefix(req.Header.Get("Content-Type"), "application/json") {
+		http.Error(w, "invalid content type", http.StatusBadRequest)
+		return
+	}
+	defer req.Body.Close()
+	var reservation ReservationRequest
+	err := json.NewDecoder(req.Body).Decode(&reservation)
+	if err != nil {
+		http.Error(w, "malformed json", http.StatusBadRequest)
+		return
+	}
+	if reservation.SpotID <= 0 {
+		http.Error(w, "invalid spot id", http.StatusBadRequest)
+		return
+	}
+
+	if reservation.CarID <= 0 {
+		http.Error(w, "invalid car id", http.StatusBadRequest)
+		return
+	}
+
+	if reservation.Type == domain.ResTypeSchedule {
+		if reservation.StartTime == nil || reservation.EndTime == nil {
+			http.Error(w, "time cannot be null for schedule reservation", http.StatusBadRequest)
+			return
+		}
+	}
+	// Пока нет авторизации, айди юзера берётся из заголовка
+	userID, _ := strconv.Atoi(req.Header.Get("X-User-Id"))
+
+	r := &domain.Reservation{
+		UserID: userID,
+		SpotID: reservation.SpotID,
+		CarID:  reservation.CarID,
+		Type:   domain.ReservationType(reservation.Type),
+	}
+
+	if reservation.Type == domain.ResTypeSchedule {
+		r.PlannedStart = *reservation.StartTime
+		r.PlannedEnd = *reservation.EndTime
+	}
+
+	id, err := handler.service.CreateReservation(req.Context(), *r)
+
+	if err != nil {
+		switch {
+		case errors.Is(err, domain.ErrInvalidResInterval),
+			errors.Is(err, domain.ErrReservationInPast),
+			errors.Is(err, domain.ErrReservationTooFarInFuture),
+			errors.Is(err, domain.ErrInvalidResType),
+			errors.Is(err, domain.ErrSpotNotFound),
+			errors.Is(err, domain.ErrIntervalTooSmall):
+			http.Error(w, err.Error(), http.StatusBadRequest)
+
+		case errors.Is(err, domain.ErrNoAccessToSpot),
+			errors.Is(err, domain.ErrUserFromDifferentCenter):
+			http.Error(w, err.Error(), http.StatusForbidden)
+
+		case errors.Is(err, domain.ErrSpotIsAlreadyBooked),
+			errors.Is(err, domain.ErrUserHasOverlappingReservation):
+			http.Error(w, err.Error(), http.StatusConflict)
+
+		default:
+			slog.Error("unexpected error", "err", err.Error(), "req_id", middleware.GetReqID(req.Context()))
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+		}
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(createReservation{ID: id})
 }
 
 func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSpotHttp {
