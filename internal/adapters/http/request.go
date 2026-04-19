@@ -1,11 +1,20 @@
 package http
 
-import "time"
+import (
+	"smart-parking-system/internal/domain"
+	"time"
+)
 
 type ReservationRequest struct {
-	SpotID    int        `json:"spot_id"`
-	CarID     int        `json:"car_id"`
-	Type      string     `json:"reservation_type"`
-	StartTime *time.Time `json:"start_time,omitempty"`
-	EndTime   *time.Time `json:"end_time,omitempty"`
+	SpotID int `json:"spot_id"`
+	CarID  int `json:"car_id"`
+
+	// Type of reservation: 'hold' (1 hour from now) or 'schedule' (specific interval)
+	Type domain.ReservationType `json:"reservation_type" enums:"hold,schedule"`
+
+	// Start time. Needed for 'schedule', ignored for 'hold'
+	StartTime *time.Time `json:"start_time,omitempty" example:"2025-06-01T10:00:00Z"`
+
+	// End time. Needed for 'schedule', ignored for 'hold'
+	EndTime *time.Time `json:"end_time,omitempty" example:"2025-06-01T12:00:00Z"`
 }
