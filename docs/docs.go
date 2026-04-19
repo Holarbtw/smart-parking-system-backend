@@ -23,7 +23,7 @@ const docTemplate = `{
                 "tags": [
                     "spots"
                 ],
-                "summary": "returns all parking spots",
+                "summary": "Returns all parking spots",
                 "parameters": [
                     {
                         "type": "integer",
@@ -35,7 +35,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "list of spots",
+                        "description": "List of spots",
                         "schema": {
                             "type": "array",
                             "items": {
@@ -44,19 +44,19 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "invalid business center id format",
+                        "description": "Invalid business center id format",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "404": {
-                        "description": "business center not found",
+                        "description": "Business center not found",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "500": {
-                        "description": "internal server error",
+                        "description": "Internal server error",
                         "schema": {
                             "type": "string"
                         }
@@ -72,7 +72,7 @@ const docTemplate = `{
                 "tags": [
                     "spots"
                 ],
-                "summary": "returns parking spot by id",
+                "summary": "Returns parking spot by id",
                 "parameters": [
                     {
                         "type": "integer",
@@ -91,25 +91,90 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "parking spot",
+                        "description": "Parking spot",
                         "schema": {
                             "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
                         }
                     },
                     "400": {
-                        "description": "invalid business center id or spot id format",
+                        "description": "Invalid business center id or spot id format",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "404": {
-                        "description": "parking spot not found",
+                        "description": "Parking spot not found",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "500": {
-                        "description": "internal server error",
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/reservations": {
+            "post": {
+                "description": "Creates a reservation. For 'hold' type, start_time and end_time are ignored (set to 1 hour from now).\nFor 'schedule' type, both time fields are needed.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reservations"
+                ],
+                "summary": "Creates booking reservation",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID for temporary authorization",
+                        "name": "X-User-Id",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Reservation Details",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ReservationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Reservation created successfully",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.createReservation"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input (bad interval, past date, etc.)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "403": {
+                        "description": "Permission denied (different BC or category)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict (spot busy or user busy)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
                         "schema": {
                             "type": "string"
                         }
@@ -173,6 +238,35 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_adapters_http.ReservationRequest": {
+            "type": "object",
+            "properties": {
+                "car_id": {
+                    "type": "integer"
+                },
+                "end_time": {
+                    "description": "End time. Needed for 'schedule', ignored for 'hold'",
+                    "type": "string",
+                    "example": "2025-06-01T12:00:00Z"
+                },
+                "reservation_type": {
+                    "description": "Type of reservation: 'hold' (1 hour from now) or 'schedule' (specific interval)",
+                    "type": "string",
+                    "enum": [
+                        "hold",
+                        "schedule"
+                    ]
+                },
+                "spot_id": {
+                    "type": "integer"
+                },
+                "start_time": {
+                    "description": "Start time. Needed for 'schedule', ignored for 'hold'",
+                    "type": "string",
+                    "example": "2025-06-01T10:00:00Z"
+                }
+            }
+        },
         "internal_adapters_http.UserHttp": {
             "type": "object",
             "properties": {
@@ -195,6 +289,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "user_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "internal_adapters_http.createReservation": {
+            "type": "object",
+            "properties": {
+                "reservation_id": {
                     "type": "integer"
                 }
             }
