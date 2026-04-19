@@ -126,7 +126,7 @@ where ps.center_id = $1 and ps.id = $2`
 	return spot, nil
 }
 
-func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Reservation) error {
+func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Reservation) (int, error) {
 	query := `select count(*)
 					from reservations
 					where spot_id = $1 
@@ -144,7 +144,7 @@ func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Res
 	defer tx.Rollback()
 	if err != nil {
 		slog.Error("error during transaction", "err", err.Error())
-		return err
+		return 0, err
 	}
 
 	// Блокируем выбранное парковочное место, чтобы с ним работал только один пользователь
@@ -153,11 +153,12 @@ func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Res
 		RestrictionGroup string `db:"restriction_group"`
 	}
 	err = tx.GetContext(ctx, &spot, locker, res.SpotID)
+	slog.Info("Creating reservation", "spot_id", res.SpotID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return domain.ErrSpotNotFound
+			return 0, domain.ErrSpotNotFound
 		}
-		return err
+		return 0, err
 	}
 
 	var user struct {
@@ -167,47 +168,48 @@ func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Res
 	err = tx.GetContext(ctx, &user, userRow, res.UserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return domain.ErrUserNotFound
+			return 0, domain.ErrUserNotFound
 		}
-		return err
+		return 0, err
 	}
 
 	if user.CenterID != spot.CenterID {
-		return domain.ErrUserFromDifferentCenter
+		return 0, domain.ErrUserFromDifferentCenter
 	}
 
 	if spot.RestrictionGroup != string(domain.CategoryNone) && user.Category != spot.RestrictionGroup {
-		return domain.ErrNoAccessToSpot
+		return 0, domain.ErrNoAccessToSpot
 	}
 
 	var count int
 	err = tx.GetContext(ctx, &count, query, res.SpotID, res.PlannedStart, res.PlannedEnd)
-	if err != nil{
-		return err
+	if err != nil {
+		return 0, err
 	}
 
 	if count > 0 {
-		return domain.ErrSpotIsAlreadyBooked
+		return 0, domain.ErrSpotIsAlreadyBooked
 	}
 
 	var bookings int
 	err = tx.GetContext(ctx, &bookings, bookingCheckQuery, res.UserID, res.PlannedStart, res.PlannedEnd)
-	if err != nil{
-		return err
+	if err != nil {
+		return 0, err
 	}
-	if bookings > 0{
-		return domain.ErrUserHasOverlappingReservation
+	if bookings > 0 {
+		return 0, domain.ErrUserHasOverlappingReservation
 	}
 
 	bookingQuery := `insert into reservations (user_id, spot_id, car_id, status, res_type, planned_start, planned_end) 
-							values($1, $2, $3, 'planned', $4, $5, $6)`
-	_, err = tx.ExecContext(ctx, bookingQuery, res.UserID, res.SpotID, res.CarID, res.Type, res.PlannedStart, res.PlannedEnd)
+							values($1, $2, $3, 'planned', $4, $5, $6) returning id`
 
+	var id int
+	err = tx.QueryRowContext(ctx, bookingQuery, res.UserID, res.SpotID, res.CarID, res.Type, res.PlannedStart, res.PlannedEnd).Scan(&id)
 	if err != nil {
 		slog.Error("insertion in DB error", "err", err)
-		return err
+		return 0, err
 	}
-	return tx.Commit()
+	return id, tx.Commit()
 }
 
 func mapRowToSpot(row spotRow) *domain.ParkingSpot {
