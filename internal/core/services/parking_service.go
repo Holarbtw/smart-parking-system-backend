@@ -6,9 +6,12 @@ import (
 	"smart-parking-system/internal/domain"
 	"time"
 )
+
 const bookingFutureLimitDays = 3
 const clockSkewGracePeriod = 1 * time.Minute
-// Нужно добавить минимум и максимум для интервалов брони
+const minBookingTime = 1
+
+// Нужно добавить максимум для интервала брони и количество броней пользователя
 
 type ParkingService struct {
 	spotRepository ports.SpotRepository
@@ -36,13 +39,13 @@ func (ps *ParkingService) GetSpot(ctx context.Context, centerID, id int) (*domai
 	return spot, nil
 }
 
-func (ps *ParkingService) CreateReservation(ctx context.Context, res domain.Reservation) error{
+func (ps *ParkingService) CreateReservation(ctx context.Context, res domain.Reservation) (int, error) {
 	reservation := &domain.Reservation{
-		ID : res.ID,
+		SpotID: res.SpotID,
 		UserID: res.UserID,
-		CarID: res.CarID,
+		CarID:  res.CarID,
 		Status: res.Status,
-		Type: res.Type,
+		Type:   res.Type,
 	}
 
 	switch res.Type {
@@ -50,27 +53,29 @@ func (ps *ParkingService) CreateReservation(ctx context.Context, res domain.Rese
 		reservation.PlannedStart = time.Now()
 		reservation.PlannedEnd = time.Now().Add(time.Hour)
 	case domain.ResTypeSchedule:
-		if res.PlannedEnd.Sub(res.PlannedStart) <= 0{
-			return domain.ErrInvalidResInterval
+		if res.PlannedEnd.Sub(res.PlannedStart) <= 0 {
+			return 0, domain.ErrInvalidResInterval
 		}
-		if res.PlannedStart.Add(clockSkewGracePeriod).Before(time.Now()){
-			return domain.ErrReservationInPast
+
+		if res.PlannedEnd.Sub(res.PlannedStart) <= time.Hour*minBookingTime {
+			return 0, domain.ErrIntervalTooSmall
 		}
-		if time.Until(res.PlannedStart)>= time.Hour * 24 * bookingFutureLimitDays{
-			return domain.ErrReservationTooFarInFuture
+		if res.PlannedStart.Add(clockSkewGracePeriod).Before(time.Now()) {
+			return 0, domain.ErrReservationInPast
+		}
+		if time.Until(res.PlannedStart) >= time.Hour*24*bookingFutureLimitDays {
+			return 0, domain.ErrReservationTooFarInFuture
 		}
 		reservation.PlannedStart = res.PlannedStart
 		reservation.PlannedEnd = res.PlannedEnd
 	default:
-		return domain.ErrInvalidResType
+		return 0, domain.ErrInvalidResType
 	}
 
-	
-
-	err := ps.spotRepository.CreateReservation(ctx, reservation)
+	id, err := ps.spotRepository.CreateReservation(ctx, reservation)
 	if err != nil {
-		return err
-	}	
-	
-	return nil
+		return 0, err
+	}
+
+	return id, nil
 }
