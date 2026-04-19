@@ -34,3 +34,7 @@ type CarHttp struct {
 type ReservationHttp struct {
 	PlannedEnd *time.Time `json:"planned_end,omitempty"`
 }
+
+type createReservation struct {
+	ID int `json:"reservation_id"`
+}
