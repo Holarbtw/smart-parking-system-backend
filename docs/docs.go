@@ -15,6 +15,59 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/business-centers/{bc_id}/floors/{floor}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "spots"
+                ],
+                "summary": "Returns floor plan with all spots",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "business center id",
+                        "name": "bc_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "floor level",
+                        "name": "floor",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Floor plan",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.FloorPlanHttp"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid business center id or floor format",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "Floor not found",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/business-centers/{bc_id}/spots": {
             "get": {
                 "produces": [
@@ -187,13 +240,39 @@ const docTemplate = `{
         "internal_adapters_http.CarHttp": {
             "type": "object",
             "properties": {
-                "brand_model": {
+                "brand": {
                     "type": "string"
                 },
                 "car_id": {
                     "type": "integer"
                 },
+                "color": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
                 "plate_number": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_adapters_http.FloorPlanHttp": {
+            "type": "object",
+            "properties": {
+                "floor": {
+                    "type": "integer"
+                },
+                "spots": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
+                    }
+                },
+                "svg_background": {
+                    "type": "string"
+                },
+                "viewbox": {
                     "type": "string"
                 }
             }
@@ -208,6 +287,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "floor": {
+                    "type": "integer"
+                },
+                "h": {
                     "type": "integer"
                 },
                 "label": {
@@ -227,6 +309,15 @@ const docTemplate = `{
                 },
                 "user": {
                     "$ref": "#/definitions/internal_adapters_http.UserHttp"
+                },
+                "w": {
+                    "type": "integer"
+                },
+                "x": {
+                    "type": "integer"
+                },
+                "y": {
+                    "type": "integer"
                 }
             }
         },
@@ -251,10 +342,14 @@ const docTemplate = `{
                 },
                 "reservation_type": {
                     "description": "Type of reservation: 'hold' (1 hour from now) or 'schedule' (specific interval)",
-                    "type": "string",
                     "enum": [
                         "hold",
                         "schedule"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/smart-parking-system_internal_domain.ReservationType"
+                        }
                     ]
                 },
                 "spot_id": {
@@ -300,6 +395,17 @@ const docTemplate = `{
                     "type": "integer"
                 }
             }
+        },
+        "smart-parking-system_internal_domain.ReservationType": {
+            "type": "string",
+            "enum": [
+                "hold",
+                "schedule"
+            ],
+            "x-enum-varnames": [
+                "ResTypeHold",
+                "ResTypeSchedule"
+            ]
         }
     }
 }`

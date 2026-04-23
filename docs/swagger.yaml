@@ -2,11 +2,28 @@ basePath: /api/v1
 definitions:
   internal_adapters_http.CarHttp:
     properties:
-      brand_model:
+      brand:
         type: string
       car_id:
         type: integer
+      color:
+        type: string
+      model:
+        type: string
       plate_number:
+        type: string
+    type: object
+  internal_adapters_http.FloorPlanHttp:
+    properties:
+      floor:
+        type: integer
+      spots:
+        items:
+          $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
+        type: array
+      svg_background:
+        type: string
+      viewbox:
         type: string
     type: object
   internal_adapters_http.ParkingSpotHttp:
@@ -16,6 +33,8 @@ definitions:
       center_id:
         type: integer
       floor:
+        type: integer
+      h:
         type: integer
       label:
         type: string
@@ -29,6 +48,12 @@ definitions:
         type: string
       user:
         $ref: '#/definitions/internal_adapters_http.UserHttp'
+      w:
+        type: integer
+      x:
+        type: integer
+      "y":
+        type: integer
     type: object
   internal_adapters_http.ReservationHttp:
     properties:
@@ -44,12 +69,13 @@ definitions:
         example: "2025-06-01T12:00:00Z"
         type: string
       reservation_type:
+        allOf:
+        - $ref: '#/definitions/smart-parking-system_internal_domain.ReservationType'
         description: 'Type of reservation: ''hold'' (1 hour from now) or ''schedule''
           (specific interval)'
         enum:
         - hold
         - schedule
-        type: string
       spot_id:
         type: integer
       start_time:
@@ -79,12 +105,55 @@ definitions:
       reservation_id:
         type: integer
     type: object
+  smart-parking-system_internal_domain.ReservationType:
+    enum:
+    - hold
+    - schedule
+    type: string
+    x-enum-varnames:
+    - ResTypeHold
+    - ResTypeSchedule
 host: localhost:8080
 info:
   contact: {}
   title: Smart parking system API
   version: "1.0"
 paths:
+  /business-centers/{bc_id}/floors/{floor}:
+    get:
+      parameters:
+      - description: business center id
+        in: path
+        name: bc_id
+        required: true
+        type: integer
+      - description: floor level
+        in: path
+        name: floor
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Floor plan
+          schema:
+            $ref: '#/definitions/internal_adapters_http.FloorPlanHttp'
+        "400":
+          description: Invalid business center id or floor format
+          schema:
+            type: string
+        "404":
+          description: Floor not found
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Returns floor plan with all spots
+      tags:
+      - spots
   /business-centers/{bc_id}/spots:
     get:
       parameters:
