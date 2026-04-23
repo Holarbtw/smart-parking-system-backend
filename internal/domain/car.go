@@ -4,5 +4,7 @@ type Car struct {
 	ID          int
 	UserID      int
 	PlateNumber string
-	BrandModel  string
+	Brand       string
+	Model       string
+	Color       string
 }
