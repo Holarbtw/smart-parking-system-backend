@@ -79,3 +79,11 @@ func (ps *ParkingService) CreateReservation(ctx context.Context, res domain.Rese
 
 	return id, nil
 }
+
+func (ps *ParkingService) GetFloorPlan(ctx context.Context, centerID, floorLevel int) (*domain.FloorPlan, error) {
+	plan, err := ps.spotRepository.GetFloorPlan(ctx, centerID, floorLevel)
+	if err != nil {
+		return nil, err
+	}
+	return plan, nil
+}
