@@ -15,6 +15,7 @@ type ParkingSpot struct {
 	Floor            int
 	Status           SpotStatus
 	RestrictionGroup Category
+	X, Y, W, H       int
 
 	CurrentReservation *Reservation
 	OccupiedBy         *User
