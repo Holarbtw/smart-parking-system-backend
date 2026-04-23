@@ -2,8 +2,6 @@ package http
 
 import (
 	"encoding/json"
-	"errors"
-	"log/slog"
 	"net/http"
 	"smart-parking-system/internal/core/ports"
 	"smart-parking-system/internal/domain"
@@ -11,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
 )
 
 type HttpHandler struct {
@@ -42,11 +39,7 @@ func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 	}
 	data, err := handler.service.GetSpots(req.Context(), bcID)
 	if err != nil {
-		if errors.Is(err, domain.ErrNoSpotsForBusinessCenter) {
-			http.Error(w, domain.ErrNoSpotsForBusinessCenter.Error(), http.StatusNotFound)
-			return
-		}
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		handler.handleDetailedError(w, req, err)
 		return
 	}
 
@@ -95,12 +88,7 @@ func (handler *HttpHandler) GetSpotById(w http.ResponseWriter, req *http.Request
 	spot, err := handler.service.GetSpot(req.Context(), bcID, id)
 
 	if err != nil {
-		if errors.Is(err, domain.ErrSpotNotFound) {
-			http.Error(w, err.Error(), http.StatusNotFound)
-			return
-		}
-
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		handler.handleDetailedError(w, req, err)
 		return
 	}
 
@@ -173,32 +161,61 @@ func (handler *HttpHandler) CreateReservation(w http.ResponseWriter, req *http.R
 	id, err := handler.service.CreateReservation(req.Context(), *r)
 
 	if err != nil {
-		switch {
-		case errors.Is(err, domain.ErrInvalidResInterval),
-			errors.Is(err, domain.ErrReservationInPast),
-			errors.Is(err, domain.ErrReservationTooFarInFuture),
-			errors.Is(err, domain.ErrInvalidResType),
-			errors.Is(err, domain.ErrSpotNotFound),
-			errors.Is(err, domain.ErrIntervalTooSmall):
-			http.Error(w, err.Error(), http.StatusBadRequest)
-
-		case errors.Is(err, domain.ErrNoAccessToSpot),
-			errors.Is(err, domain.ErrUserFromDifferentCenter):
-			http.Error(w, err.Error(), http.StatusForbidden)
-
-		case errors.Is(err, domain.ErrSpotIsAlreadyBooked),
-			errors.Is(err, domain.ErrUserHasOverlappingReservation):
-			http.Error(w, err.Error(), http.StatusConflict)
-
-		default:
-			slog.Error("unexpected error", "err", err.Error(), "req_id", middleware.GetReqID(req.Context()))
-			http.Error(w, "internal server error", http.StatusInternalServerError)
-		}
+		handler.handleDetailedError(w, req, err)
 		return
 	}
 
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(createReservation{ID: id})
+}
+
+// @Summary Returns floor plan with all spots
+// @Tags spots
+// @Produce json
+// @Param bc_id path int true "business center id"
+// @Param floor path int true "floor level"
+// @Success 200 {object} FloorPlanHttp "Floor plan"
+// @Failure 400 {string} string "Invalid business center id or floor format"
+// @Failure 404 {string} string "Floor not found"
+// @Failure 500 {string} string "Internal server error"
+// @Router /business-centers/{bc_id}/floors/{floor} [get]
+func (handler *HttpHandler) GetFloorPlan(w http.ResponseWriter, req *http.Request) {
+	bcStr := chi.URLParam(req, "bc_id")
+	bcID, err := strconv.Atoi(bcStr)
+	if err != nil {
+		http.Error(w, "invalid business center id format", http.StatusNotFound)
+		return
+	}
+
+	floorStr := chi.URLParam(req, "floor")
+
+	floorLevel, err := strconv.Atoi(floorStr)
+	if err != nil {
+		http.Error(w, "invalid floor format", http.StatusBadRequest)
+		return
+	}
+
+	floorPlan, err := handler.service.GetFloorPlan(req.Context(), bcID, floorLevel)
+	if err != nil {
+		handler.handleDetailedError(w, req, err)
+		return
+	}
+
+	floorResponse := FloorPlanHttp{
+		Level:         floorLevel,
+		SvgBackground: floorPlan.SvgBackground,
+		ViewBox:       floorPlan.ViewBox,
+	}
+	userRole := domain.RoleAdmin
+
+	spots := make([]ParkingSpotHttp, len(floorPlan.Spots))
+	for i, s := range floorPlan.Spots {
+		spots[i] = mapSpotToResponse(s, userRole)
+	}
+
+	floorResponse.Spots = spots
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(floorResponse)
 }
 
 func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSpotHttp {
@@ -209,12 +226,10 @@ func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSp
 		Label:            s.Label,
 		Status:           string(s.Status),
 		RestrictionGroup: string(s.RestrictionGroup),
-	}
-
-	if s.CurrentReservation != nil {
-		resp.Reservation = &ReservationHttp{
-			PlannedEnd: &s.CurrentReservation.PlannedEnd,
-		}
+		X:                s.X,
+		Y:                s.Y,
+		W:                s.W,
+		H:                s.H,
 	}
 
 	if userRole == domain.RoleAdmin {
@@ -232,7 +247,15 @@ func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSp
 			resp.Car = &CarHttp{
 				CarID:       s.OccupiedByCar.ID,
 				PlateNumber: s.OccupiedByCar.PlateNumber,
-				BrandModel:  s.OccupiedByCar.BrandModel,
+				Brand:       s.OccupiedByCar.Brand,
+				Model:       s.OccupiedByCar.Model,
+				Color:       s.OccupiedByCar.Color,
+			}
+		}
+
+		if s.CurrentReservation != nil {
+			resp.Reservation = &ReservationHttp{
+				PlannedEnd: &s.CurrentReservation.PlannedEnd,
 			}
 		}
 	}
