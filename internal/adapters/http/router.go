@@ -21,6 +21,9 @@ func NewRouter(handler *HttpHandler) http.Handler {
 		r.Route("/business-centers/{bc_id}", func(r chi.Router) {
 			r.Get("/spots", handler.GetSpots)
 			r.Get("/spots/{id}", handler.GetSpotById)
+			r.Route("/floors", func(r chi.Router) {
+				r.Get("/{floor}", handler.GetFloorPlan)
+			})
 		})
 		r.Route("/reservations", func(r chi.Router) {
 			r.Post("/", handler.CreateReservation)
