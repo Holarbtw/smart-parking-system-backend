@@ -9,6 +9,10 @@ type ParkingSpotHttp struct {
 	Label            string `json:"label"`
 	Status           string `json:"status"`
 	RestrictionGroup string `json:"restriction_group"`
+	X                int    `json:"x"`
+	Y                int    `json:"y"`
+	W                int    `json:"w"`
+	H                int    `json:"h"`
 
 	User        *UserHttp        `json:"user,omitempty"`
 	Car         *CarHttp         `json:"car,omitempty"`
@@ -28,11 +32,20 @@ type UserHttp struct {
 type CarHttp struct {
 	CarID       int    `json:"car_id"`
 	PlateNumber string `json:"plate_number"`
-	BrandModel  string `json:"brand_model,omitempty"`
+	Brand       string `json:"brand,omitempty"`
+	Model       string `json:"model,omitempty"`
+	Color       string `json:"color,omitempty"`
 }
 
 type ReservationHttp struct {
 	PlannedEnd *time.Time `json:"planned_end,omitempty"`
+}
+
+type FloorPlanHttp struct {
+	Level         int               `json:"floor"`
+	SvgBackground string            `json:"svg_background"`
+	ViewBox       string            `json:"viewbox"`
+	Spots         []ParkingSpotHttp `json:"spots"`
 }
 
 type createReservation struct {
