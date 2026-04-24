@@ -151,12 +151,7 @@ func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Res
 						and status not in ('no_show', 'completed', 'cancelled') 
 						and planned_start < $3
 						and planned_end > $2`
-	bookingCheckQuery := `select count(*) from reservations 
-					where user_id = $1 
-  						and status in ('planned', 'active')
-  						and (planned_start < $3 and planned_end > $2)`
 	locker := `select ps.restriction_group, f.center_id from parking_spots ps join floors f on ps.floor_id = f.id where ps.id = $1 for update`
-	userRow := `select u.center_id, u.category from users u where u.id = $1`
 
 	tx, err := sp.db.BeginTxx(ctx, nil)
 	defer tx.Rollback()
@@ -179,26 +174,6 @@ func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Res
 		return 0, err
 	}
 
-	var user struct {
-		CenterID int    `db:"center_id"`
-		Category string `db:"category"`
-	}
-	err = tx.GetContext(ctx, &user, userRow, res.UserID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return 0, domain.ErrUserNotFound
-		}
-		return 0, err
-	}
-
-	if user.CenterID != spot.CenterID {
-		return 0, domain.ErrUserFromDifferentCenter
-	}
-
-	if spot.RestrictionGroup != string(domain.CategoryNone) && user.Category != spot.RestrictionGroup {
-		return 0, domain.ErrNoAccessToSpot
-	}
-
 	var count int
 	err = tx.GetContext(ctx, &count, query, res.SpotID, res.PlannedStart, res.PlannedEnd)
 	if err != nil {
@@ -207,15 +182,6 @@ func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Res
 
 	if count > 0 {
 		return 0, domain.ErrSpotIsAlreadyBooked
-	}
-
-	var bookings int
-	err = tx.GetContext(ctx, &bookings, bookingCheckQuery, res.UserID, res.PlannedStart, res.PlannedEnd)
-	if err != nil {
-		return 0, err
-	}
-	if bookings > 0 {
-		return 0, domain.ErrUserHasOverlappingReservation
 	}
 
 	bookingQuery := `insert into reservations (user_id, spot_id, car_id, status, res_type, planned_start, planned_end) 
@@ -228,6 +194,89 @@ func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Res
 		return 0, err
 	}
 	return id, tx.Commit()
+}
+
+func (sp *SpotRepository) CountDailyReservations(ctx context.Context, userID int, start, end time.Time) (int, error) {
+	dailyLimitQuery := `select count(*)
+								from reservations r 
+								where r.user_id = $1
+									and r.planned_start >= $2
+									and r.planned_start < $3
+									and r.status != 'cancelled'
+									AND r.res_type IN ('schedule', 'hold')`
+	var dailyBookings int
+	err := sp.db.GetContext(ctx, &dailyBookings, dailyLimitQuery, userID, start, end)
+	if err != nil {
+		return 0, err
+	}
+	return dailyBookings, nil
+}
+
+func (sp *SpotRepository) UserHasOverlappingReservations(ctx context.Context, userID int, start, end time.Time) (int, error) {
+	overlappingQuery := `select count(*) from reservations 
+				where user_id = $1 
+					and status in ('planned', 'active')
+					and (planned_start < $3 and planned_end > $2)`
+	var userReservations int
+	err := sp.db.GetContext(ctx, &userReservations, overlappingQuery, userID, start, end)
+	if err != nil {
+		return 0, err
+	}
+	return userReservations, nil
+}
+
+func (sp *SpotRepository) GetUserData(ctx context.Context, userID int) (*domain.User, error) {
+	userRow := `select u.center_id, u.category from users u where u.id = $1`
+	var user struct {
+		CenterID int    `db:"center_id"`
+		Category string `db:"category"`
+	}
+
+	err := sp.db.GetContext(ctx, &user, userRow, userID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrUserNotFound
+		}
+		return nil, err
+	}
+
+	userData := &domain.User{
+		ID:       userID,
+		CenterID: user.CenterID,
+		Category: domain.Category(user.Category),
+	}
+
+	return userData, nil
+}
+
+func (sp *SpotRepository) GetSpotData(ctx context.Context, spotID int) (*domain.ParkingSpot, error) {
+	spotQuery := `
+        select ps.restriction_group, f.center_id, bc.timezone 
+        from parking_spots ps 
+        join floors f ON ps.floor_id = f.id 
+        join business_centers bc on f.center_id = bc.id
+        where ps.id = $1`
+
+	var spot struct {
+		CenterID         int    `db:"center_id"`
+		RestrictionGroup string `db:"restriction_group"`
+		Timezone         string `db:"timezone"`
+	}
+	err := sp.db.GetContext(ctx, &spot, spotQuery, spotID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrSpotNotFound
+		}
+		return nil, err
+	}
+
+	parkingSpot := &domain.ParkingSpot{
+		ID:               spotID,
+		CenterID:         spot.CenterID,
+		RestrictionGroup: domain.Category(spot.RestrictionGroup),
+		Timezone:         spot.Timezone,
+	}
+	return parkingSpot, nil
 }
 
 func (sp *SpotRepository) GetFloorPlan(ctx context.Context, centerID, floorLevel int) (*domain.FloorPlan, error) {

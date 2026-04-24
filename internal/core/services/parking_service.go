@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"log/slog"
 	"smart-parking-system/internal/core/ports"
 	"smart-parking-system/internal/domain"
 	"time"
@@ -70,6 +71,49 @@ func (ps *ParkingService) CreateReservation(ctx context.Context, res domain.Rese
 		reservation.PlannedEnd = res.PlannedEnd
 	default:
 		return 0, domain.ErrInvalidResType
+	}
+
+	spot, err := ps.spotRepository.GetSpotData(ctx, res.SpotID)
+	if err != nil {
+		return 0, err
+	}
+
+	loc, err := time.LoadLocation(spot.Timezone)
+	if err != nil {
+		slog.Warn("Unable to load timezone, using UTC", "tz", spot.Timezone)
+		loc = time.UTC
+	}
+
+	targetTime := reservation.PlannedStart.In(loc)
+
+	dayStart := time.Date(targetTime.Year(), targetTime.Month(), targetTime.Day(), 0, 0, 0, 0, loc)
+
+	dayEnd := dayStart.AddDate(0, 0, 1)
+
+	dailyCount, err := ps.spotRepository.CountDailyReservations(ctx, res.UserID, dayStart, dayEnd)
+	if err != nil {
+		return 0, err
+	}
+	if dailyCount >= 3 {
+		return 0, domain.ErrReservationLimitExceeded
+	}
+
+	userReservations, err := ps.spotRepository.UserHasOverlappingReservations(ctx, res.UserID, res.PlannedStart, res.PlannedEnd)
+
+	if userReservations > 0 {
+		return 0, domain.ErrUserHasOverlappingReservation
+	}
+
+	user, err := ps.spotRepository.GetUserData(ctx, res.UserID)
+	if err != nil {
+		return 0, err
+	}
+	if user.CenterID != spot.CenterID {
+		return 0, domain.ErrUserFromDifferentCenter
+	}
+
+	if spot.RestrictionGroup != domain.CategoryNone && user.Category != spot.RestrictionGroup {
+		return 0, domain.ErrNoAccessToSpot
 	}
 
 	id, err := ps.spotRepository.CreateReservation(ctx, reservation)
