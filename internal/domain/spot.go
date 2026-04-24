@@ -16,6 +16,7 @@ type ParkingSpot struct {
 	Status           SpotStatus
 	RestrictionGroup Category
 	X, Y, W, H       int
+	Timezone         string
 
 	CurrentReservation *Reservation
 	OccupiedBy         *User
