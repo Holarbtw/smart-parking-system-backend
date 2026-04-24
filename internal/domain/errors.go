@@ -16,3 +16,4 @@ var ErrUserHasOverlappingReservation = errors.New("user already has an active re
 var ErrIntervalTooSmall = errors.New("booking interval is too short")
 var ErrFloorNotFound = errors.New("floor not found")
 var ErrNoSpotsForFloor = errors.New("there are no spots for this floor")
+var ErrReservationLimitExceeded = errors.New("you exceeded daily reservation limit")
