@@ -165,7 +165,7 @@
         },
         "/reservations": {
             "post": {
-                "description": "Creates a reservation. For 'hold' type, start_time and end_time are ignored (set to 1 hour from now).\nFor 'schedule' type, both time fields are needed.",
+                "description": "Manages the creation of a parking session. Behavior depends on the `reservation_type`:\n- `schedule`: Advance booking. `start_time` and `end_time` are required.\n- `hold`: Temporary spot hold. Time fields are ignored (server sets +1 hour).\n- `drive_in`: Spontaneous ad-hoc entry. Time fields are ignored (status is immediately `active`, server sets limit to end of day).",
                 "consumes": [
                     "application/json"
                 ],
@@ -175,11 +175,11 @@
                 "tags": [
                     "reservations"
                 ],
-                "summary": "Creates booking reservation",
+                "summary": "Create a reservation or check-in directly",
                 "parameters": [
                     {
                         "type": "integer",
-                        "description": "User ID for temporary authorization",
+                        "description": "User ID for temporary authorization (to be replaced by JWT)",
                         "name": "X-User-Id",
                         "in": "header",
                         "required": true
@@ -196,25 +196,34 @@
                 ],
                 "responses": {
                     "201": {
-                        "description": "Reservation created successfully",
+                        "description": "Successfully created. Returns ID, e.g., {\\\"id\\\": 123}",
                         "schema": {
-                            "$ref": "#/definitions/internal_adapters_http.createReservation"
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "integer"
+                            }
                         }
                     },
                     "400": {
-                        "description": "Invalid input (bad interval, past date, etc.)",
+                        "description": "Bad Request: Invalid type, interval too small, or past date",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "403": {
-                        "description": "Permission denied (different BC or category)",
+                        "description": "Forbidden: Permission denied (different BC or category mismatch)",
                         "schema": {
                             "type": "string"
                         }
                     },
                     "409": {
-                        "description": "Conflict (spot busy or user busy)",
+                        "description": "Conflict: Spot is occupied or user has overlapping reservations",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests: Daily parking limit exceeded (3 per day)",
                         "schema": {
                             "type": "string"
                         }
@@ -381,23 +390,17 @@
                 }
             }
         },
-        "internal_adapters_http.createReservation": {
-            "type": "object",
-            "properties": {
-                "reservation_id": {
-                    "type": "integer"
-                }
-            }
-        },
         "smart-parking-system_internal_domain.ReservationType": {
             "type": "string",
             "enum": [
                 "hold",
-                "schedule"
+                "schedule",
+                "drive_in"
             ],
             "x-enum-varnames": [
                 "ResTypeHold",
-                "ResTypeSchedule"
+                "ResTypeSchedule",
+                "ResTypeDriveIn"
             ]
         }
     }
