@@ -184,11 +184,22 @@ func (sp *SpotRepository) CreateReservation(ctx context.Context, res *domain.Res
 		return 0, domain.ErrSpotIsAlreadyBooked
 	}
 
-	bookingQuery := `insert into reservations (user_id, spot_id, car_id, status, res_type, planned_start, planned_end) 
-							values($1, $2, $3, 'planned', $4, $5, $6) returning id`
+	bookingQuery := `insert into reservations (
+            user_id, spot_id, car_id, status, res_type, 
+            planned_start, planned_end, actual_start
+        ) 
+		values($1, $2, $3, $4, $5, $6, $7, $8) returning id`
 
 	var id int
-	err = tx.QueryRowContext(ctx, bookingQuery, res.UserID, res.SpotID, res.CarID, res.Type, res.PlannedStart, res.PlannedEnd).Scan(&id)
+	err = tx.QueryRowContext(ctx, bookingQuery,
+		res.UserID,
+		res.SpotID,
+		res.CarID,
+		res.Status,
+		res.Type,
+		res.PlannedStart,
+		res.PlannedEnd,
+		res.ActualStart).Scan(&id)
 	if err != nil {
 		slog.Error("insertion in DB error", "err", err)
 		return 0, err
