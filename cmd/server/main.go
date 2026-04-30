@@ -9,7 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"smart-parking-system/internal/adapters/db/postgres"
-	httpAdapter "smart-parking-system/internal/adapters/http"
+	httpHandlers "smart-parking-system/internal/adapters/http"
 	"smart-parking-system/internal/config"
 	"smart-parking-system/internal/core/services"
 	"syscall"
@@ -47,10 +47,20 @@ func main() {
 	defer db.Close()
 	slog.Info("Connected to db")
 
-	repository := postgres.NewSpotRepository(db)
-	service := services.NewParkingService(repository)
-	h := httpAdapter.NewHttpHandler(service)
-	router := httpAdapter.NewRouter(h)
+	spotRepo := postgres.NewSpotRepository(db)
+	userRepo := postgres.NewUserRepository(db)
+	carRepo := postgres.NewCarRepository(db)
+	resRepo := postgres.NewReservationRepository(db)
+
+	userService := services.NewUserService(userRepo, carRepo)
+	parkingService := services.NewParkingService(spotRepo)
+	reservationService := services.NewReservationService(resRepo, spotRepo, userRepo)
+
+	parkingHandler := httpHandlers.NewParkingHandler(parkingService)
+	userHandler := httpHandlers.NewUserHandler(userService)
+	reservationHandler := httpHandlers.NewReservationHandler(reservationService)
+
+	router := httpHandlers.NewRouter(parkingHandler, userHandler, reservationHandler)
 
 	srv := &http.Server{
 		Addr:    ":8080",
