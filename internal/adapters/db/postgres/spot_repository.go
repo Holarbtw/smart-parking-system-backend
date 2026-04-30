@@ -64,10 +64,14 @@ func (sp *SpotRepository) GetSpotsWithStatus(ctx context.Context, centerID int) 
     ps.id as "spot_id", 
     f.center_id as "center_id",
     ps.label,
+    f.level as "floor",
+    ps.x, ps.y, ps.w, ps.h,
+    ps.restriction_group,
     res.status as "reservation_status",
     res.planned_end,
-    u.first_name, 
-    c.plate_number
+    u.id as "user_id",
+    u.first_name, u.last_name, u.email, u.phone_number, u.category, u.has_remote,
+    c.id as "car_id", c.plate_number, c.brand, c.model, c.color
 from parking_spots ps 
 join floors f on ps.floor_id = f.id 
 left join lateral (
@@ -77,7 +81,7 @@ left join lateral (
       and r.status in ('active', 'planned')
       and now() < r.planned_end
     order by 
-        case when r.status = 'active' then 1 else 2 end,
+        case when r.status = 'active' then 1 else 2 end, 
         r.planned_start asc
     limit 1
 ) res on true
