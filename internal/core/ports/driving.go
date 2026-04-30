@@ -8,6 +8,13 @@ import (
 type ParkingService interface {
 	GetSpots(ctx context.Context, centerID int) ([]domain.ParkingSpot, error)
 	GetSpot(ctx context.Context, centerID, id int) (*domain.ParkingSpot, error)
-	CreateReservation(ctx context.Context, res domain.Reservation) (int, error)
 	GetFloorPlan(ctx context.Context, centerID, floorLevel int) (*domain.FloorPlan, error)
+}
+
+type UserService interface {
+	GetMyProfile(ctx context.Context, userID int) (*domain.User, []domain.Car, error)
+}
+
+type ReservationService interface {
+	CreateReservation(ctx context.Context, res domain.Reservation) (int, error)
 }
