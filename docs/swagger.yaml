@@ -87,6 +87,8 @@ definitions:
     properties:
       category:
         type: string
+      center_id:
+        type: integer
       email:
         type: string
       first_name:
@@ -99,6 +101,15 @@ definitions:
         type: string
       user_id:
         type: integer
+    type: object
+  internal_adapters_http.UserMeResponse:
+    properties:
+      cars:
+        items:
+          $ref: '#/definitions/internal_adapters_http.CarHttp'
+        type: array
+      user:
+        $ref: '#/definitions/internal_adapters_http.UserHttp'
     type: object
   internal_adapters_http.createReservation:
     properties:
@@ -266,4 +277,22 @@ paths:
       summary: Creates booking reservation
       tags:
       - reservations
+  /users/me:
+    get:
+      parameters:
+      - description: User ID
+        in: header
+        name: X-User-Id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_adapters_http.UserMeResponse'
+      summary: Get current user profile
+      tags:
+      - users
 swagger: "2.0"

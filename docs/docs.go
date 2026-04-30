@@ -234,6 +234,34 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/users/me": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get current user profile",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID",
+                        "name": "X-User-Id",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.UserMeResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -368,6 +396,9 @@ const docTemplate = `{
                 "category": {
                     "type": "string"
                 },
+                "center_id": {
+                    "type": "integer"
+                },
                 "email": {
                     "type": "string"
                 },
@@ -385,6 +416,20 @@ const docTemplate = `{
                 },
                 "user_id": {
                     "type": "integer"
+                }
+            }
+        },
+        "internal_adapters_http.UserMeResponse": {
+            "type": "object",
+            "properties": {
+                "cars": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_adapters_http.CarHttp"
+                    }
+                },
+                "user": {
+                    "$ref": "#/definitions/internal_adapters_http.UserHttp"
                 }
             }
         },
