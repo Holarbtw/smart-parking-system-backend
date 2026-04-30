@@ -1,0 +1,109 @@
+package services
+
+import (
+	"context"
+	"log/slog"
+	"smart-parking-system/internal/core/ports"
+	"smart-parking-system/internal/domain"
+	"time"
+)
+
+type ReservationService struct {
+	reservationRepository ports.ReservationRepository
+	spotRepository        ports.SpotRepository
+	userRepository        ports.UserRepository
+}
+
+func NewReservationService(resRepo ports.ReservationRepository,
+	spotRepo ports.SpotRepository,
+	userRepo ports.UserRepository) *ReservationService {
+	return &ReservationService{
+		reservationRepository: resRepo,
+		spotRepository:        spotRepo,
+		userRepository:        userRepo,
+	}
+}
+
+func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.Reservation) (int, error) {
+	reservation := &domain.Reservation{
+		SpotID: res.SpotID,
+		UserID: res.UserID,
+		CarID:  res.CarID,
+		Status: res.Status,
+		Type:   res.Type,
+	}
+
+	switch res.Type {
+	case domain.ResTypeHold:
+		reservation.PlannedStart = time.Now()
+		reservation.PlannedEnd = time.Now().Add(time.Hour)
+	case domain.ResTypeSchedule:
+		if res.PlannedEnd.Sub(res.PlannedStart) <= 0 {
+			return 0, domain.ErrInvalidResInterval
+		}
+
+		if res.PlannedEnd.Sub(res.PlannedStart) <= time.Hour*minBookingTime {
+			return 0, domain.ErrIntervalTooSmall
+		}
+		if res.PlannedStart.Add(clockSkewGracePeriod).Before(time.Now()) {
+			return 0, domain.ErrReservationInPast
+		}
+		if time.Until(res.PlannedStart) >= time.Hour*24*bookingFutureLimitDays {
+			return 0, domain.ErrReservationTooFarInFuture
+		}
+		reservation.PlannedStart = res.PlannedStart
+		reservation.PlannedEnd = res.PlannedEnd
+	default:
+		return 0, domain.ErrInvalidResType
+	}
+
+	spot, err := rs.spotRepository.GetByID(ctx, res.SpotID)
+	if err != nil {
+		return 0, err
+	}
+
+	loc, err := time.LoadLocation(spot.Timezone)
+	if err != nil {
+		slog.Warn("Unable to load timezone, using UTC", "tz", spot.Timezone)
+		loc = time.UTC
+	}
+
+	targetTime := reservation.PlannedStart.In(loc)
+
+	dayStart := time.Date(targetTime.Year(), targetTime.Month(), targetTime.Day(), 0, 0, 0, 0, loc)
+
+	dayEnd := dayStart.AddDate(0, 0, 1)
+
+	dailyCount, err := rs.reservationRepository.CountDaily(ctx, res.UserID, dayStart, dayEnd)
+	if err != nil {
+		return 0, err
+	}
+	if dailyCount >= 3 {
+		return 0, domain.ErrReservationLimitExceeded
+	}
+
+	userReservations, err := rs.reservationRepository.HasOverlapping(ctx, res.UserID, res.PlannedStart, res.PlannedEnd)
+
+	if userReservations > 0 {
+		return 0, domain.ErrUserHasOverlappingReservation
+	}
+
+	user, err := rs.userRepository.GetByID(ctx, res.UserID)
+	if err != nil {
+		return 0, err
+	}
+	if user.CenterID != spot.CenterID {
+		return 0, domain.ErrUserFromDifferentCenter
+	}
+
+	if spot.RestrictionGroup != domain.CategoryNone && user.Category != spot.RestrictionGroup {
+		return 0, domain.ErrNoAccessToSpot
+	}
+
+	id, err := rs.reservationRepository.Create(ctx, reservation)
+	if err != nil {
+		return 0, err
+	}
+
+	return id, nil
+}
