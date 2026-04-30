@@ -8,6 +8,7 @@ type ReservationType string
 const (
 	ResTypeHold     ReservationType = "hold"
 	ResTypeSchedule ReservationType = "schedule"
+	ResTypeDriveIn  ReservationType = "drive_in"
 )
 
 const (
