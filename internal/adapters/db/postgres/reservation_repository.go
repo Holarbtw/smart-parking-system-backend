@@ -1,0 +1,105 @@
+package postgres
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+
+	"log/slog"
+	"smart-parking-system/internal/domain"
+	"time"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jmoiron/sqlx"
+)
+
+type ReservationRepository struct {
+	db *sqlx.DB
+}
+
+func NewReservationRepository(db *sqlx.DB) *ReservationRepository {
+	return &ReservationRepository{
+		db: db,
+	}
+}
+
+func (rr *ReservationRepository) Create(ctx context.Context, res *domain.Reservation) (int, error) {
+	query := `select count(*)
+					from reservations
+					where spot_id = $1 
+						and status not in ('no_show', 'completed', 'cancelled') 
+						and planned_start < $3
+						and planned_end > $2`
+	locker := `select ps.restriction_group, f.center_id from parking_spots ps join floors f on ps.floor_id = f.id where ps.id = $1 for update`
+
+	tx, err := rr.db.BeginTxx(ctx, nil)
+	defer tx.Rollback()
+	if err != nil {
+		slog.Error("error during transaction", "err", err.Error())
+		return 0, err
+	}
+
+	// Блокируем выбранное парковочное место, чтобы с ним работал только один пользователь
+	var spot struct {
+		CenterID         int    `db:"center_id"`
+		RestrictionGroup string `db:"restriction_group"`
+	}
+	err = tx.GetContext(ctx, &spot, locker, res.SpotID)
+	slog.Info("Creating reservation", "spot_id", res.SpotID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, domain.ErrSpotNotFound
+		}
+		return 0, err
+	}
+
+	var count int
+	err = tx.GetContext(ctx, &count, query, res.SpotID, res.PlannedStart, res.PlannedEnd)
+	if err != nil {
+		return 0, err
+	}
+
+	if count > 0 {
+		return 0, domain.ErrSpotIsAlreadyBooked
+	}
+
+	bookingQuery := `insert into reservations (user_id, spot_id, car_id, status, res_type, planned_start, planned_end) 
+							values($1, $2, $3, 'planned', $4, $5, $6) returning id`
+
+	var id int
+	err = tx.QueryRowContext(ctx, bookingQuery, res.UserID, res.SpotID, res.CarID, res.Type, res.PlannedStart, res.PlannedEnd).Scan(&id)
+	if err != nil {
+		slog.Error("insertion in DB error", "err", err)
+		return 0, err
+	}
+	return id, tx.Commit()
+}
+
+func (rr *ReservationRepository) CountDaily(ctx context.Context, userID int, start, end time.Time) (int, error) {
+	dailyLimitQuery := `select count(*)
+								from reservations r 
+								where r.user_id = $1
+									and r.planned_start >= $2
+									and r.planned_start < $3
+									and r.status != 'cancelled'
+									AND r.res_type IN ('schedule', 'hold')`
+	var dailyBookings int
+	err := rr.db.GetContext(ctx, &dailyBookings, dailyLimitQuery, userID, start, end)
+	if err != nil {
+		return 0, err
+	}
+	return dailyBookings, nil
+}
+
+func (rr *ReservationRepository) HasOverlapping(ctx context.Context, userID int, start, end time.Time) (int, error) {
+	overlappingQuery := `select count(*) from reservations 
+				where user_id = $1 
+					and status in ('planned', 'active')
+					and (planned_start < $3 and planned_end > $2)`
+	var userReservations int
+	err := rr.db.GetContext(ctx, &userReservations, overlappingQuery, userID, start, end)
+	if err != nil {
+		return 0, err
+	}
+	return userReservations, nil
+}
