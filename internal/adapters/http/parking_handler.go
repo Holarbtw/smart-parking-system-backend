@@ -6,17 +6,16 @@ import (
 	"smart-parking-system/internal/core/ports"
 	"smart-parking-system/internal/domain"
 	"strconv"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 )
 
-type HttpHandler struct {
+type ParkingHandler struct {
 	service ports.ParkingService
 }
 
-func NewHttpHandler(service ports.ParkingService) *HttpHandler {
-	return &HttpHandler{
+func NewParkingHandler(service ports.ParkingService) *ParkingHandler {
+	return &ParkingHandler{
 		service: service,
 	}
 }
@@ -30,7 +29,7 @@ func NewHttpHandler(service ports.ParkingService) *HttpHandler {
 // @Failure 404 {string} string "Business center not found"
 // @Failure 500 {string} string "Internal server error"
 // @Router /business-centers/{bc_id}/spots [get]
-func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
+func (handler *ParkingHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 	bcStr := chi.URLParam(req, "bc_id")
 	bcID, err := strconv.Atoi(bcStr)
 	if err != nil {
@@ -39,7 +38,7 @@ func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 	}
 	data, err := handler.service.GetSpots(req.Context(), bcID)
 	if err != nil {
-		handler.handleDetailedError(w, req, err)
+		handleDetailedError(w, req, err)
 		return
 	}
 
@@ -69,7 +68,7 @@ func (handler *HttpHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 // @Failure 404 {string} string "Parking spot not found"
 // @Failure 500 {string} string "Internal server error"
 // @Router /business-centers/{bc_id}/spots/{id} [get]
-func (handler *HttpHandler) GetSpotById(w http.ResponseWriter, req *http.Request) {
+func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Request) {
 	bcStr := chi.URLParam(req, "bc_id")
 	bcID, err := strconv.Atoi(bcStr)
 	if err != nil {
@@ -88,7 +87,7 @@ func (handler *HttpHandler) GetSpotById(w http.ResponseWriter, req *http.Request
 	spot, err := handler.service.GetSpot(req.Context(), bcID, id)
 
 	if err != nil {
-		handler.handleDetailedError(w, req, err)
+		handleDetailedError(w, req, err)
 		return
 	}
 
@@ -101,74 +100,6 @@ func (handler *HttpHandler) GetSpotById(w http.ResponseWriter, req *http.Request
 	json.NewEncoder(w).Encode(response)
 }
 
-// @Summary Creates booking reservation
-// @Description Creates a reservation. For 'hold' type, start_time and end_time are ignored (set to 1 hour from now).
-// @Description For 'schedule' type, both time fields are needed.
-// @Tags reservations
-// @Accept json
-// @Produce json
-// @Param X-User-Id header int true "User ID for temporary authorization"
-// @Param input body ReservationRequest true "Reservation Details"
-// @Success 201 {object} createReservation "Reservation created successfully"
-// @Failure 400 {string} string "Invalid input (bad interval, past date, etc.)"
-// @Failure 403 {string} string "Permission denied (different BC or category)"
-// @Failure 409 {string} string "Conflict (spot busy or user busy)"
-// @Failure 500 {string} string "Internal server error"
-// @Router /reservations [post]
-func (handler *HttpHandler) CreateReservation(w http.ResponseWriter, req *http.Request) {
-	if !strings.HasPrefix(req.Header.Get("Content-Type"), "application/json") {
-		http.Error(w, "invalid content type", http.StatusBadRequest)
-		return
-	}
-	defer req.Body.Close()
-	var reservation ReservationRequest
-	err := json.NewDecoder(req.Body).Decode(&reservation)
-	if err != nil {
-		http.Error(w, "malformed json", http.StatusBadRequest)
-		return
-	}
-	if reservation.SpotID <= 0 {
-		http.Error(w, "invalid spot id", http.StatusBadRequest)
-		return
-	}
-
-	if reservation.CarID <= 0 {
-		http.Error(w, "invalid car id", http.StatusBadRequest)
-		return
-	}
-
-	if reservation.Type == domain.ResTypeSchedule {
-		if reservation.StartTime == nil || reservation.EndTime == nil {
-			http.Error(w, "time cannot be null for schedule reservation", http.StatusBadRequest)
-			return
-		}
-	}
-	// Пока нет авторизации, айди юзера берётся из заголовка
-	userID, _ := strconv.Atoi(req.Header.Get("X-User-Id"))
-
-	r := &domain.Reservation{
-		UserID: userID,
-		SpotID: reservation.SpotID,
-		CarID:  reservation.CarID,
-		Type:   domain.ReservationType(reservation.Type),
-	}
-
-	if reservation.Type == domain.ResTypeSchedule {
-		r.PlannedStart = *reservation.StartTime
-		r.PlannedEnd = *reservation.EndTime
-	}
-
-	id, err := handler.service.CreateReservation(req.Context(), *r)
-
-	if err != nil {
-		handler.handleDetailedError(w, req, err)
-		return
-	}
-
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(createReservation{ID: id})
-}
-
 // @Summary Returns floor plan with all spots
 // @Tags spots
 // @Produce json
@@ -179,7 +110,7 @@ func (handler *HttpHandler) CreateReservation(w http.ResponseWriter, req *http.R
 // @Failure 404 {string} string "Floor not found"
 // @Failure 500 {string} string "Internal server error"
 // @Router /business-centers/{bc_id}/floors/{floor} [get]
-func (handler *HttpHandler) GetFloorPlan(w http.ResponseWriter, req *http.Request) {
+func (handler *ParkingHandler) GetFloorPlan(w http.ResponseWriter, req *http.Request) {
 	bcStr := chi.URLParam(req, "bc_id")
 	bcID, err := strconv.Atoi(bcStr)
 	if err != nil {
@@ -197,7 +128,7 @@ func (handler *HttpHandler) GetFloorPlan(w http.ResponseWriter, req *http.Reques
 
 	floorPlan, err := handler.service.GetFloorPlan(req.Context(), bcID, floorLevel)
 	if err != nil {
-		handler.handleDetailedError(w, req, err)
+		handleDetailedError(w, req, err)
 		return
 	}
 
@@ -235,7 +166,7 @@ func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSp
 	if userRole == domain.RoleAdmin {
 		if s.OccupiedBy != nil {
 			resp.User = &UserHttp{
-				UserID:      s.OccupiedBy.ID,
+				ID:          s.OccupiedBy.ID,
 				FirstName:   s.OccupiedBy.FirstName,
 				LastName:    s.OccupiedBy.LastName,
 				Email:       s.OccupiedBy.Email,
@@ -245,7 +176,7 @@ func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSp
 			}
 
 			resp.Car = &CarHttp{
-				CarID:       s.OccupiedByCar.ID,
+				ID:          s.OccupiedByCar.ID,
 				PlateNumber: s.OccupiedByCar.PlateNumber,
 				Brand:       s.OccupiedByCar.Brand,
 				Model:       s.OccupiedByCar.Model,
