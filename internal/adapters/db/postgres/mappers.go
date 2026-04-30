@@ -1,0 +1,66 @@
+package postgres
+
+import "smart-parking-system/internal/domain"
+
+func mapRowToCar(row carRow) domain.Car {
+	car := domain.Car{
+		ID:          row.ID,
+		PlateNumber: row.PlateNumber,
+		Brand:       row.Brand,
+		Model:       row.Model,
+		Color:       row.Color,
+	}
+
+	return car
+}
+
+func mapRowToSpot(row spotRow) *domain.ParkingSpot {
+	spot := &domain.ParkingSpot{
+		ID:               row.ID,
+		CenterID:         row.CenterID,
+		Label:            row.Label,
+		Floor:            row.Floor,
+		RestrictionGroup: domain.Category(row.RestrictionGroup),
+		X:                row.X,
+		Y:                row.Y,
+		W:                row.W,
+		H:                row.H,
+	}
+
+	if row.UserID != nil {
+		spot.OccupiedBy = &domain.User{
+			ID:          *row.UserID,
+			FirstName:   *row.FirstName,
+			LastName:    *row.LastName,
+			Email:       *row.Email,
+			PhoneNumber: *row.PhoneNumber,
+			Category:    domain.Category(*row.Category),
+			HasRemote:   *row.HasRemote,
+		}
+
+		if *row.ResStatus == "active" {
+			spot.Status = domain.SpotStatusOccupied
+		} else {
+			spot.Status = domain.SpotStatusBooked
+		}
+	} else {
+		spot.Status = domain.SpotStatusFree
+	}
+
+	if row.CarID != nil {
+		spot.OccupiedByCar = &domain.Car{
+			ID:          *row.CarID,
+			PlateNumber: *row.PlateNumber,
+			Brand:       *row.Brand,
+			Model:       *row.Model,
+			Color:       *row.Color,
+		}
+	}
+
+	if row.PlannedEnd != nil {
+		spot.CurrentReservation = &domain.Reservation{
+			PlannedEnd: *row.PlannedEnd,
+		}
+	}
+	return spot
+}
