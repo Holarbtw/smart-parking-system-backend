@@ -19,18 +19,24 @@ type ParkingSpotHttp struct {
 	Reservation *ReservationHttp `json:"reservation,omitempty"`
 }
 
+type UserMeResponse struct {
+	User UserHttp  `json:"user"`
+	Cars []CarHttp `json:"cars"`
+}
+
 type UserHttp struct {
-	UserID      int    `json:"user_id"`
+	ID          int    `json:"user_id"`
 	FirstName   string `json:"first_name"`
 	LastName    string `json:"last_name"`
 	Email       string `json:"email,omitempty"`
 	PhoneNumber string `json:"phone_number,omitempty"`
+	CenterID    int    `json:"center_id"`
 	Category    string `json:"category"`
 	HasRemote   bool   `json:"has_remote"`
 }
 
 type CarHttp struct {
-	CarID       int    `json:"car_id"`
+	ID          int    `json:"car_id"`
 	PlateNumber string `json:"plate_number"`
 	Brand       string `json:"brand,omitempty"`
 	Model       string `json:"model,omitempty"`
