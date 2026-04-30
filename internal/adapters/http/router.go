@@ -8,7 +8,11 @@ import (
 	httpSwagger "github.com/swaggo/http-swagger"
 )
 
-func NewRouter(handler *HttpHandler) http.Handler {
+func NewRouter(
+	parkingH *ParkingHandler,
+	userH *UserHandler,
+	reservationH *ReservationHandler,
+) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID) // Каждому запросу добавляется айди
@@ -19,14 +23,17 @@ func NewRouter(handler *HttpHandler) http.Handler {
 	r.Get("/swagger/*", httpSwagger.WrapHandler)
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/business-centers/{bc_id}", func(r chi.Router) {
-			r.Get("/spots", handler.GetSpots)
-			r.Get("/spots/{id}", handler.GetSpotById)
+			r.Get("/spots", parkingH.GetSpots)
+			r.Get("/spots/{id}", parkingH.GetSpotById)
 			r.Route("/floors", func(r chi.Router) {
-				r.Get("/{floor}", handler.GetFloorPlan)
+				r.Get("/{floor}", parkingH.GetFloorPlan)
 			})
 		})
 		r.Route("/reservations", func(r chi.Router) {
-			r.Post("/", handler.CreateReservation)
+			r.Post("/", reservationH.CreateReservation)
+		})
+		r.Route("/users", func(r chi.Router) {
+			r.Get("/me", userH.GetMe)
 		})
 	})
 
