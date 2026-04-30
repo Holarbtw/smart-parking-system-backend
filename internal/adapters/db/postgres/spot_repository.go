@@ -80,6 +80,11 @@ left join lateral (
     where r.spot_id = ps.id 
       and r.status in ('active', 'planned')
       and now() < r.planned_end
+	  and (
+          r.status = 'active'
+          or 
+          now() >= r.planned_start
+      )
     order by 
         case when r.status = 'active' then 1 else 2 end, 
         r.planned_start asc
@@ -220,6 +225,11 @@ func (sp *SpotRepository) GetFloorPlan(ctx context.Context, centerID, floorLevel
 							where r.spot_id = ps.id 
 							and r.status in ('active', 'planned')
 							and now() < r.planned_end
+							and (
+								r.status = 'active'
+								or 
+								now() >= r.planned_start
+							)
 							order by 
 								case when r.status = 'active' then 1 else 2 end, 
 								r.planned_start asc
