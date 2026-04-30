@@ -111,19 +111,16 @@ definitions:
       user:
         $ref: '#/definitions/internal_adapters_http.UserHttp'
     type: object
-  internal_adapters_http.createReservation:
-    properties:
-      reservation_id:
-        type: integer
-    type: object
   smart-parking-system_internal_domain.ReservationType:
     enum:
     - hold
     - schedule
+    - drive_in
     type: string
     x-enum-varnames:
     - ResTypeHold
     - ResTypeSchedule
+    - ResTypeDriveIn
 host: localhost:8080
 info:
   contact: {}
@@ -237,10 +234,12 @@ paths:
       consumes:
       - application/json
       description: |-
-        Creates a reservation. For 'hold' type, start_time and end_time are ignored (set to 1 hour from now).
-        For 'schedule' type, both time fields are needed.
+        Manages the creation of a parking session. Behavior depends on the `reservation_type`:
+        - `schedule`: Advance booking. `start_time` and `end_time` are required.
+        - `hold`: Temporary spot hold. Time fields are ignored (server sets +1 hour).
+        - `drive_in`: Spontaneous ad-hoc entry. Time fields are ignored (status is immediately `active`, server sets limit to end of day).
       parameters:
-      - description: User ID for temporary authorization
+      - description: User ID for temporary authorization (to be replaced by JWT)
         in: header
         name: X-User-Id
         required: true
@@ -255,26 +254,32 @@ paths:
       - application/json
       responses:
         "201":
-          description: Reservation created successfully
+          description: 'Successfully created. Returns ID, e.g., {\"id\": 123}'
           schema:
-            $ref: '#/definitions/internal_adapters_http.createReservation'
+            additionalProperties:
+              type: integer
+            type: object
         "400":
-          description: Invalid input (bad interval, past date, etc.)
+          description: 'Bad Request: Invalid type, interval too small, or past date'
           schema:
             type: string
         "403":
-          description: Permission denied (different BC or category)
+          description: 'Forbidden: Permission denied (different BC or category mismatch)'
           schema:
             type: string
         "409":
-          description: Conflict (spot busy or user busy)
+          description: 'Conflict: Spot is occupied or user has overlapping reservations'
+          schema:
+            type: string
+        "429":
+          description: 'Too Many Requests: Daily parking limit exceeded (3 per day)'
           schema:
             type: string
         "500":
           description: Internal server error
           schema:
             type: string
-      summary: Creates booking reservation
+      summary: Create a reservation or check-in directly
       tags:
       - reservations
   /users/me:
