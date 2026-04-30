@@ -10,6 +10,7 @@ import (
 const bookingFutureLimitDays = 3
 const clockSkewGracePeriod = 1 * time.Minute
 const minBookingTime = 1
+const defaultParkingLimit = 12
 
 // Нужно добавить максимум для интервала брони и количество броней пользователя
 

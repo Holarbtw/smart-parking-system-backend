@@ -32,11 +32,13 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 		Status: res.Status,
 		Type:   res.Type,
 	}
+	now := time.Now()
 
 	switch res.Type {
 	case domain.ResTypeHold:
-		reservation.PlannedStart = time.Now()
-		reservation.PlannedEnd = time.Now().Add(time.Hour)
+		reservation.PlannedStart = now
+		reservation.PlannedEnd = now.Add(time.Hour)
+		reservation.Status = "planned"
 	case domain.ResTypeSchedule:
 		if res.PlannedEnd.Sub(res.PlannedStart) <= 0 {
 			return 0, domain.ErrInvalidResInterval
@@ -45,7 +47,7 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 		if res.PlannedEnd.Sub(res.PlannedStart) <= time.Hour*minBookingTime {
 			return 0, domain.ErrIntervalTooSmall
 		}
-		if res.PlannedStart.Add(clockSkewGracePeriod).Before(time.Now()) {
+		if res.PlannedStart.Add(clockSkewGracePeriod).Before(now) {
 			return 0, domain.ErrReservationInPast
 		}
 		if time.Until(res.PlannedStart) >= time.Hour*24*bookingFutureLimitDays {
@@ -53,6 +55,12 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 		}
 		reservation.PlannedStart = res.PlannedStart
 		reservation.PlannedEnd = res.PlannedEnd
+		reservation.Status = "planned"
+	case domain.ResTypeDriveIn:
+		reservation.PlannedStart = now
+		reservation.ActualStart = &now
+		reservation.PlannedEnd = now.Add(time.Hour * defaultParkingLimit)
+		reservation.Status = "active"
 	default:
 		return 0, domain.ErrInvalidResType
 	}

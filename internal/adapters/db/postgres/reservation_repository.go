@@ -23,7 +23,7 @@ func NewReservationRepository(db *sqlx.DB) *ReservationRepository {
 	}
 }
 
-func (rr *ReservationRepository) Create(ctx context.Context, res *domain.Reservation) (int, error) {
+func (sp *ReservationRepository) Create(ctx context.Context, res *domain.Reservation) (int, error) {
 	query := `select count(*)
 					from reservations
 					where spot_id = $1 
@@ -32,7 +32,7 @@ func (rr *ReservationRepository) Create(ctx context.Context, res *domain.Reserva
 						and planned_end > $2`
 	locker := `select ps.restriction_group, f.center_id from parking_spots ps join floors f on ps.floor_id = f.id where ps.id = $1 for update`
 
-	tx, err := rr.db.BeginTxx(ctx, nil)
+	tx, err := sp.db.BeginTxx(ctx, nil)
 	defer tx.Rollback()
 	if err != nil {
 		slog.Error("error during transaction", "err", err.Error())
@@ -63,11 +63,22 @@ func (rr *ReservationRepository) Create(ctx context.Context, res *domain.Reserva
 		return 0, domain.ErrSpotIsAlreadyBooked
 	}
 
-	bookingQuery := `insert into reservations (user_id, spot_id, car_id, status, res_type, planned_start, planned_end) 
-							values($1, $2, $3, 'planned', $4, $5, $6) returning id`
+	bookingQuery := `insert into reservations (
+            user_id, spot_id, car_id, status, res_type, 
+            planned_start, planned_end, actual_start
+        ) 
+		values($1, $2, $3, $4, $5, $6, $7, $8) returning id`
 
 	var id int
-	err = tx.QueryRowContext(ctx, bookingQuery, res.UserID, res.SpotID, res.CarID, res.Type, res.PlannedStart, res.PlannedEnd).Scan(&id)
+	err = tx.QueryRowContext(ctx, bookingQuery,
+		res.UserID,
+		res.SpotID,
+		res.CarID,
+		res.Status,
+		res.Type,
+		res.PlannedStart,
+		res.PlannedEnd,
+		res.ActualStart).Scan(&id)
 	if err != nil {
 		slog.Error("insertion in DB error", "err", err)
 		return 0, err

@@ -17,18 +17,21 @@ func NewReservationHandler(resService ports.ReservationService) *ReservationHand
 	return &ReservationHandler{reservationService: resService}
 }
 
-// @Summary Creates booking reservation
-// @Description Creates a reservation. For 'hold' type, start_time and end_time are ignored (set to 1 hour from now).
-// @Description For 'schedule' type, both time fields are needed.
+// @Summary Create a reservation or check-in directly
+// @Description Manages the creation of a parking session. Behavior depends on the `reservation_type`:
+// @Description - `schedule`: Advance booking. `start_time` and `end_time` are required.
+// @Description - `hold`: Temporary spot hold. Time fields are ignored (server sets +1 hour).
+// @Description - `drive_in`: Spontaneous ad-hoc entry. Time fields are ignored (status is immediately `active`, server sets limit to end of day).
 // @Tags reservations
 // @Accept json
 // @Produce json
-// @Param X-User-Id header int true "User ID for temporary authorization"
+// @Param X-User-Id header int true "User ID for temporary authorization (to be replaced by JWT)"
 // @Param input body ReservationRequest true "Reservation Details"
-// @Success 201 {object} createReservation "Reservation created successfully"
-// @Failure 400 {string} string "Invalid input (bad interval, past date, etc.)"
-// @Failure 403 {string} string "Permission denied (different BC or category)"
-// @Failure 409 {string} string "Conflict (spot busy or user busy)"
+// @Success 201 {object} map[string]int "Successfully created. Returns ID, e.g., {\"id\": 123}"
+// @Failure 400 {string} string "Bad Request: Invalid type, interval too small, or past date"
+// @Failure 403 {string} string "Forbidden: Permission denied (different BC or category mismatch)"
+// @Failure 409 {string} string "Conflict: Spot is occupied or user has overlapping reservations"
+// @Failure 429 {string} string "Too Many Requests: Daily parking limit exceeded (3 per day)"
 // @Failure 500 {string} string "Internal server error"
 // @Router /reservations [post]
 func (handler *ReservationHandler) CreateReservation(w http.ResponseWriter, req *http.Request) {
