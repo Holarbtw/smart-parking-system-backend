@@ -9,7 +9,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 )
 
-func (handler *HttpHandler) handleDetailedError(w http.ResponseWriter, req *http.Request, err error) {
+func handleDetailedError(w http.ResponseWriter, req *http.Request, err error) {
 	if err == nil {
 		return
 	}
