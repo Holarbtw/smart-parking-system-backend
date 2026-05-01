@@ -115,3 +115,22 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 
 	return id, nil
 }
+
+func (rs *ReservationService) GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error) {
+	if filter.Limit <= 0 {
+		filter.Limit = 10
+	}
+	if filter.Limit > 100 {
+		filter.Limit = 100
+	}
+
+	if filter.Offset < 0 {
+		filter.Offset = 0
+	}
+
+	res, err := rs.reservationRepository.GetByFilter(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+	return res, nil
+}
