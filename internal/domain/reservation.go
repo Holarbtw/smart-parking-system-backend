@@ -32,3 +32,15 @@ type Reservation struct {
 	ActualEnd    *time.Time
 	CreatedAt    time.Time
 }
+
+type ReservationFilter struct {
+	UserID   int
+	Statuses []ReservationStatus
+	Limit    int
+	Offset   int
+}
+
+type ReservationInfo struct {
+	Reservation
+	SpotLabel string
+}
