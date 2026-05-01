@@ -64,3 +64,21 @@ func mapRowToSpot(row spotRow) *domain.ParkingSpot {
 	}
 	return spot
 }
+
+func mapRowToReservation(row resRow) domain.ReservationInfo {
+	res := domain.ReservationInfo{
+		Reservation: domain.Reservation{
+			ID:           row.ID,
+			CarID:        row.CarID,
+			Status:       row.Status,
+			Type:         row.Type,
+			PlannedStart: row.PlannedStart,
+			PlannedEnd:   row.PlannedEnd,
+			ActualStart:  row.ActualStart,
+			ActualEnd:    row.ActualEnd,
+			CreatedAt:    row.CreatedAt,
+		},
+		SpotLabel: row.SpotLabel,
+	}
+	return res
+}
