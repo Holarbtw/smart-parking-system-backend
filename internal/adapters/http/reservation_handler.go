@@ -84,6 +84,102 @@ func (handler *ReservationHandler) CreateReservation(w http.ResponseWriter, req 
 		return
 	}
 
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(createReservation{ID: id})
+}
+
+// @Summary Get my reservations
+// @Description Returns a list of reservations for the current user.
+// @Description Supports pagination (limit/offset) and filtering by status.
+// @Tags reservations
+// @Produce json
+// @Param X-User-Id header int true "User ID for temporary authorization"
+// @Param limit query int false "Max number of records to return (default 10, max 100)"
+// @Param offset query int false "Number of records to skip (default 0)"
+// @Param status query string false "Filter by status. Multiple statuses can be comma-separated. Example: planned,active"
+// @Success 200 {array} UserReservationHttp "List of user reservations"
+// @Failure 400 {string} string "Invalid query parameters (limit or offset is not a number)"
+// @Failure 500 {string} string "Internal server error"
+// @Router /reservations/me [get]
+func (handler *ReservationHandler) GetMyReservations(w http.ResponseWriter, req *http.Request) {
+	query := req.URL.Query()
+
+	// Пока нет авторизации, айди юзера берётся из заголовка
+	userID, _ := strconv.Atoi(req.Header.Get("X-User-Id"))
+
+	limit := 0
+	if query.Has("limit") {
+		v, err := strconv.Atoi(query.Get("limit"))
+		if err != nil {
+			http.Error(w, "limit must be a number", http.StatusBadRequest)
+			return
+		}
+		limit = v
+	}
+
+	offset := 0
+	if query.Has("offset") {
+		v, err := strconv.Atoi(query.Get("offset"))
+		if err != nil {
+			http.Error(w, "offset must be a number", http.StatusBadRequest)
+			return
+		}
+		offset = v
+	}
+
+	var statuses []domain.ReservationStatus
+
+	if query.Has("status") {
+		raw := query["status"]
+		for _, paramValue := range raw {
+			s := strings.Split(paramValue, ",")
+			for _, status := range s {
+				if status != "" {
+					statuses = append(statuses, domain.ReservationStatus(strings.TrimSpace(status)))
+				}
+			}
+		}
+	}
+
+	filter := domain.ReservationFilter{
+		UserID:   userID,
+		Statuses: statuses,
+		Limit:    limit,
+		Offset:   offset,
+	}
+
+	reservations, err := handler.reservationService.GetByFilter(req.Context(), filter)
+	if err != nil {
+		handleDetailedError(w, req, err)
+		return
+	}
+
+	response := make([]UserReservationHttp, len(reservations))
+
+	for i, res := range reservations {
+		response[i] = mapInfoInUserRes(res)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
+
+}
+
+func mapInfoInUserRes(res domain.ReservationInfo) UserReservationHttp {
+	r := UserReservationHttp{
+		ID:           res.ID,
+		SpotID:       res.SpotID,
+		SpotLabel:    res.SpotLabel,
+		CarID:        res.CarID,
+		Status:       res.Status,
+		Type:         res.Type,
+		PlannedStart: res.PlannedStart,
+		PlannedEnd:   res.PlannedEnd,
+		ActualStart:  res.ActualStart,
+		ActualEnd:    res.ActualEnd,
+		CreatedAt:    res.CreatedAt,
+	}
+	return r
 }
