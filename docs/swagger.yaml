@@ -39,7 +39,7 @@ definitions:
       label:
         type: string
       reservation:
-        $ref: '#/definitions/internal_adapters_http.ReservationHttp'
+        $ref: '#/definitions/internal_adapters_http.SpotReservationHttp'
       restriction_group:
         type: string
       spot_id:
@@ -54,11 +54,6 @@ definitions:
         type: integer
       "y":
         type: integer
-    type: object
-  internal_adapters_http.ReservationHttp:
-    properties:
-      planned_end:
-        type: string
     type: object
   internal_adapters_http.ReservationRequest:
     properties:
@@ -81,6 +76,11 @@ definitions:
       start_time:
         description: Start time. Needed for 'schedule', ignored for 'hold'
         example: "2025-06-01T10:00:00Z"
+        type: string
+    type: object
+  internal_adapters_http.SpotReservationHttp:
+    properties:
+      planned_end:
         type: string
     type: object
   internal_adapters_http.UserHttp:
@@ -111,6 +111,45 @@ definitions:
       user:
         $ref: '#/definitions/internal_adapters_http.UserHttp'
     type: object
+  internal_adapters_http.UserReservationHttp:
+    properties:
+      actual_end:
+        type: string
+      actual_start:
+        type: string
+      car_id:
+        type: integer
+      created_at:
+        type: string
+      id:
+        type: integer
+      planned_end:
+        type: string
+      planned_start:
+        type: string
+      spot_id:
+        type: integer
+      spot_label:
+        type: string
+      status:
+        $ref: '#/definitions/smart-parking-system_internal_domain.ReservationStatus'
+      type:
+        $ref: '#/definitions/smart-parking-system_internal_domain.ReservationType'
+    type: object
+  smart-parking-system_internal_domain.ReservationStatus:
+    enum:
+    - planned
+    - active
+    - completed
+    - cancelled
+    - no_show
+    type: string
+    x-enum-varnames:
+    - ResStatusPlanned
+    - ResStatusActive
+    - ResStatusCompleted
+    - ResStatusCancelled
+    - ResStatusNoShow
   smart-parking-system_internal_domain.ReservationType:
     enum:
     - hold
@@ -280,6 +319,50 @@ paths:
           schema:
             type: string
       summary: Create a reservation or check-in directly
+      tags:
+      - reservations
+  /reservations/me:
+    get:
+      description: |-
+        Returns a list of reservations for the current user.
+        Supports pagination (limit/offset) and filtering by status.
+      parameters:
+      - description: User ID for temporary authorization
+        in: header
+        name: X-User-Id
+        required: true
+        type: integer
+      - description: Max number of records to return (default 10, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Number of records to skip (default 0)
+        in: query
+        name: offset
+        type: integer
+      - description: 'Filter by status. Multiple statuses can be comma-separated.
+          Example: planned,active'
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of user reservations
+          schema:
+            items:
+              $ref: '#/definitions/internal_adapters_http.UserReservationHttp'
+            type: array
+        "400":
+          description: Invalid query parameters (limit or offset is not a number)
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Get my reservations
       tags:
       - reservations
   /users/me:

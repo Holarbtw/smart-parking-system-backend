@@ -244,6 +244,68 @@ const docTemplate = `{
                 }
             }
         },
+        "/reservations/me": {
+            "get": {
+                "description": "Returns a list of reservations for the current user.\nSupports pagination (limit/offset) and filtering by status.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reservations"
+                ],
+                "summary": "Get my reservations",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID for temporary authorization",
+                        "name": "X-User-Id",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Max number of records to return (default 10, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of records to skip (default 0)",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by status. Multiple statuses can be comma-separated. Example: planned,active",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of user reservations",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_adapters_http.UserReservationHttp"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid query parameters (limit or offset is not a number)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/users/me": {
             "get": {
                 "produces": [
@@ -333,7 +395,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "reservation": {
-                    "$ref": "#/definitions/internal_adapters_http.ReservationHttp"
+                    "$ref": "#/definitions/internal_adapters_http.SpotReservationHttp"
                 },
                 "restriction_group": {
                     "type": "string"
@@ -355,14 +417,6 @@ const docTemplate = `{
                 },
                 "y": {
                     "type": "integer"
-                }
-            }
-        },
-        "internal_adapters_http.ReservationHttp": {
-            "type": "object",
-            "properties": {
-                "planned_end": {
-                    "type": "string"
                 }
             }
         },
@@ -396,6 +450,14 @@ const docTemplate = `{
                     "description": "Start time. Needed for 'schedule', ignored for 'hold'",
                     "type": "string",
                     "example": "2025-06-01T10:00:00Z"
+                }
+            }
+        },
+        "internal_adapters_http.SpotReservationHttp": {
+            "type": "object",
+            "properties": {
+                "planned_end": {
+                    "type": "string"
                 }
             }
         },
@@ -441,6 +503,61 @@ const docTemplate = `{
                     "$ref": "#/definitions/internal_adapters_http.UserHttp"
                 }
             }
+        },
+        "internal_adapters_http.UserReservationHttp": {
+            "type": "object",
+            "properties": {
+                "actual_end": {
+                    "type": "string"
+                },
+                "actual_start": {
+                    "type": "string"
+                },
+                "car_id": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "planned_end": {
+                    "type": "string"
+                },
+                "planned_start": {
+                    "type": "string"
+                },
+                "spot_id": {
+                    "type": "integer"
+                },
+                "spot_label": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/smart-parking-system_internal_domain.ReservationStatus"
+                },
+                "type": {
+                    "$ref": "#/definitions/smart-parking-system_internal_domain.ReservationType"
+                }
+            }
+        },
+        "smart-parking-system_internal_domain.ReservationStatus": {
+            "type": "string",
+            "enum": [
+                "planned",
+                "active",
+                "completed",
+                "cancelled",
+                "no_show"
+            ],
+            "x-enum-varnames": [
+                "ResStatusPlanned",
+                "ResStatusActive",
+                "ResStatusCompleted",
+                "ResStatusCancelled",
+                "ResStatusNoShow"
+            ]
         },
         "smart-parking-system_internal_domain.ReservationType": {
             "type": "string",
