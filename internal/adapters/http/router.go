@@ -31,6 +31,7 @@ func NewRouter(
 		})
 		r.Route("/reservations", func(r chi.Router) {
 			r.Post("/", reservationH.CreateReservation)
+			r.Get("/me", reservationH.GetMyReservations)
 		})
 		r.Route("/users", func(r chi.Router) {
 			r.Get("/me", userH.GetMe)
