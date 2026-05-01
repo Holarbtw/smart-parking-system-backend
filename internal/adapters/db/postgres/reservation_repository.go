@@ -13,6 +13,20 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
+type resRow struct {
+	ID           int                      `db:"id"`
+	SpotID       int                      `db:"spot_id"`
+	SpotLabel    string                   `db:"label"`
+	CarID        int                      `db:"car_id"`
+	Status       domain.ReservationStatus `db:"status"`
+	Type         domain.ReservationType   `db:"res_type"`
+	PlannedStart time.Time                `db:"planned_start"`
+	PlannedEnd   time.Time                `db:"planned_end"`
+	ActualStart  *time.Time               `db:"actual_start"`
+	ActualEnd    *time.Time               `db:"actual_end"`
+	CreatedAt    time.Time                `db:"created_at"`
+}
+
 type ReservationRepository struct {
 	db *sqlx.DB
 }
@@ -113,4 +127,51 @@ func (rr *ReservationRepository) HasOverlapping(ctx context.Context, userID int,
 		return 0, err
 	}
 	return userReservations, nil
+}
+
+func (rr *ReservationRepository) GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error) {
+	args := []any{filter.UserID}
+	query := `select
+						r.id,
+						r.spot_id,
+						ps.label,
+						r.car_id,
+						r.status,
+						r.res_type,
+						r.planned_start,
+						r.planned_end,
+						r.actual_start,
+						r.actual_end,
+						r.created_at
+					from reservations r join parking_spots ps on r.spot_id = ps.id 
+					where r.user_id = ?`
+
+	if len(filter.Statuses) != 0 {
+		query += ` and r.status in (?)`
+		args = append(args, filter.Statuses)
+	}
+
+	query, args, err := sqlx.In(query, args...)
+	if err != nil {
+		slog.Error("unexpected error", "err", err)
+		return nil, err
+	}
+
+	query += " order by created_at desc limit ? offset ?"
+	args = append(args, filter.Limit, filter.Offset)
+
+	query = rr.db.Rebind(query)
+
+	var rows []resRow
+	err = rr.db.SelectContext(ctx, &rows, query, args...)
+	if err != nil {
+		slog.Error("unexpected error", "err", err)
+		return nil, err
+	}
+
+	res := make([]domain.ReservationInfo, len(rows))
+	for i, row := range rows {
+		res[i] = mapRowToReservation(row)
+	}
+	return res, nil
 }
