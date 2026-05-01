@@ -1,6 +1,9 @@
 package http
 
-import "time"
+import (
+	"smart-parking-system/internal/domain"
+	"time"
+)
 
 type ParkingSpotHttp struct {
 	ID               int    `json:"spot_id"`
@@ -14,9 +17,9 @@ type ParkingSpotHttp struct {
 	W                int    `json:"w"`
 	H                int    `json:"h"`
 
-	User        *UserHttp        `json:"user,omitempty"`
-	Car         *CarHttp         `json:"car,omitempty"`
-	Reservation *ReservationHttp `json:"reservation,omitempty"`
+	User        *UserHttp            `json:"user,omitempty"`
+	Car         *CarHttp             `json:"car,omitempty"`
+	Reservation *SpotReservationHttp `json:"reservation,omitempty"`
 }
 
 type UserMeResponse struct {
@@ -43,8 +46,22 @@ type CarHttp struct {
 	Color       string `json:"color,omitempty"`
 }
 
-type ReservationHttp struct {
+type SpotReservationHttp struct {
 	PlannedEnd *time.Time `json:"planned_end,omitempty"`
+}
+
+type UserReservationHttp struct {
+	ID           int                      `json:"id"`
+	SpotID       int                      `json:"spot_id"`
+	SpotLabel    string                   `json:"spot_label"`
+	CarID        int                      `json:"car_id"`
+	Status       domain.ReservationStatus `json:"status"`
+	Type         domain.ReservationType   `json:"type"`
+	PlannedStart time.Time                `json:"planned_start"`
+	PlannedEnd   time.Time                `json:"planned_end"`
+	ActualStart  *time.Time               `json:"actual_start,omitempty"`
+	ActualEnd    *time.Time               `json:"actual_end,omitempty"`
+	CreatedAt    time.Time                `json:"created_at"`
 }
 
 type FloorPlanHttp struct {

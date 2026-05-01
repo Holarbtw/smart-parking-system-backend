@@ -184,7 +184,7 @@ func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSp
 		}
 
 		if s.CurrentReservation != nil {
-			resp.Reservation = &ReservationHttp{
+			resp.Reservation = &SpotReservationHttp{
 				PlannedEnd: &s.CurrentReservation.PlannedEnd,
 			}
 		}
