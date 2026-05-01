@@ -25,4 +25,5 @@ type ReservationRepository interface {
 	CountDaily(ctx context.Context, userID int, start, end time.Time) (int, error)
 	HasOverlapping(ctx context.Context, userID int, start, end time.Time) (int, error)
 	Create(ctx context.Context, res *domain.Reservation) (int, error)
+	GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error)
 }
