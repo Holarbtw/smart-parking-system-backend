@@ -26,4 +26,10 @@ type ReservationRepository interface {
 	HasOverlapping(ctx context.Context, userID int, start, end time.Time) (int, error)
 	Create(ctx context.Context, res *domain.Reservation) (int, error)
 	GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error)
+	GetByID(ctx context.Context, ID int) (*domain.ReservationInfo, error)
+	ConfirmReservation(ctx context.Context, ID int, start *time.Time) error
+}
+
+type TxManager interface {
+	WithinTransaction(ctx context.Context, f func(ctx context.Context) error) error
 }

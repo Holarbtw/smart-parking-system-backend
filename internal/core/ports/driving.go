@@ -18,4 +18,5 @@ type UserService interface {
 type ReservationService interface {
 	CreateReservation(ctx context.Context, res domain.Reservation) (int, error)
 	GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error)
+	Confirm(ctx context.Context, ID int, userID int) (string, error)
 }
