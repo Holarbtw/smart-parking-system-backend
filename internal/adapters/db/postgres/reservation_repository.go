@@ -13,7 +13,7 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
-type resRow struct {
+type resInfoRow struct {
 	ID           int                      `db:"id"`
 	SpotID       int                      `db:"spot_id"`
 	SpotLabel    string                   `db:"label"`
@@ -25,6 +25,18 @@ type resRow struct {
 	ActualStart  *time.Time               `db:"actual_start"`
 	ActualEnd    *time.Time               `db:"actual_end"`
 	CreatedAt    time.Time                `db:"created_at"`
+}
+
+type resRow struct {
+	ID           int                      `db:"id"`
+	SpotID       int                      `db:"spot_id"`
+	CarID        int                      `db:"car_id"`
+	Status       domain.ReservationStatus `db:"status"`
+	Type         domain.ReservationType   `db:"res_type"`
+	PlannedStart time.Time                `db:"planned_start"`
+	PlannedEnd   time.Time                `db:"planned_end"`
+	ActualStart  *time.Time               `db:"actual_start"`
+	ActualEnd    *time.Time               `db:"actual_end"`
 }
 
 type ReservationRepository struct {
@@ -162,7 +174,7 @@ func (rr *ReservationRepository) GetByFilter(ctx context.Context, filter domain.
 
 	query = rr.db.Rebind(query)
 
-	var rows []resRow
+	var rows []resInfoRow
 	err = rr.db.SelectContext(ctx, &rows, query, args...)
 	if err != nil {
 		slog.Error("unexpected error", "err", err)
@@ -171,7 +183,61 @@ func (rr *ReservationRepository) GetByFilter(ctx context.Context, filter domain.
 
 	res := make([]domain.ReservationInfo, len(rows))
 	for i, row := range rows {
-		res[i] = mapRowToReservation(row)
+		res[i] = mapRowToReservationInfo(row)
 	}
 	return res, nil
+}
+
+func (rr *ReservationRepository) GetByID(ctx context.Context, ID int) (*domain.ReservationInfo, error) {
+	query := `select
+						r.id,
+						r.user_id,
+						r.spot_id,
+						ps.label,
+						r.car_id,
+						r.status,
+						r.res_type,
+						r.planned_start,
+						r.planned_end,
+						r.actual_start,
+						r.actual_end
+					from reservations r join parking_spots ps on r.spot_id = ps.id
+					where r.id = $1 for update of r`
+	var row resInfoRow
+	
+	var executor sqlx.QueryerContext = rr.db
+	if tx := getTx(ctx); tx != nil {
+		executor = tx
+	}
+
+	err := sqlx.GetContext(ctx, executor, &row, query, ID)
+
+	if err != nil {
+		slog.Error("unexpected error", "err", err)
+		return nil, err
+	}
+
+	res := mapRowToReservationInfo(row)
+
+	return &res, nil
+}
+
+func (rr *ReservationRepository) ConfirmReservation(ctx context.Context, ID int, start *time.Time) error {
+	query := `update reservations
+					set status = 'active',
+						actual_start = $2
+					where id = $1`
+
+	var exec sqlx.ExtContext = rr.db
+	if tx := getTx(ctx); tx != nil {
+		exec = tx
+	}
+
+	_, err := exec.ExecContext(ctx, query, ID, start)
+
+	if err != nil {
+		slog.Error("unexpected error", "err", err)
+		return err
+	}
+	return nil
 }
