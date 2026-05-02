@@ -99,6 +99,7 @@ func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Requ
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(response)
 }
+
 // @Summary Returns floor plan with all spots
 // @Tags spots
 // @Produce json

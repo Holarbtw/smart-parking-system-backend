@@ -8,7 +8,11 @@ import (
 	"time"
 )
 
+// За сколько минут до начала брони человек может заехать?
+const timeBeforeReservation = 5
+
 type ReservationService struct {
+	txManager             ports.TxManager
 	reservationRepository ports.ReservationRepository
 	spotRepository        ports.SpotRepository
 	userRepository        ports.UserRepository
@@ -16,8 +20,10 @@ type ReservationService struct {
 
 func NewReservationService(resRepo ports.ReservationRepository,
 	spotRepo ports.SpotRepository,
-	userRepo ports.UserRepository) *ReservationService {
+	userRepo ports.UserRepository,
+	txManager ports.TxManager) *ReservationService {
 	return &ReservationService{
+		txManager:             txManager,
 		reservationRepository: resRepo,
 		spotRepository:        spotRepo,
 		userRepository:        userRepo,
@@ -133,4 +139,44 @@ func (rs *ReservationService) GetByFilter(ctx context.Context, filter domain.Res
 		return nil, err
 	}
 	return res, nil
+}
+
+func (rs *ReservationService) Confirm(ctx context.Context, resID, userID int) (string, error) {
+	var spotLabel string
+
+	err := rs.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
+		reservation, err := rs.reservationRepository.GetByID(ctx, resID)
+
+		if err != nil {
+			return err
+		}
+
+		spotLabel = reservation.SpotLabel
+
+		if reservation.UserID != userID {
+			slog.Warn("unauthorized check-in attempt",
+				"reservation_id", resID,
+				"request_user_id", userID,
+				"actual_owner_id", reservation.UserID)
+			return domain.ErrReservationOwnerMismatch
+		}
+
+		if reservation.Status != domain.ResStatusPlanned {
+            return domain.ErrInvalidReservationStatus 
+        }
+
+
+		now := time.Now().UTC()
+		if now.After(reservation.PlannedEnd){
+			return domain.ErrReservationExpired
+		}
+
+		if now.Before(reservation.PlannedStart.Add(-timeBeforeReservation*time.Minute)){
+			return domain.ErrCheckInTooEarly
+		}
+
+		return rs.reservationRepository.ConfirmReservation(ctx, resID, &now)
+	})
+
+	return spotLabel, err
 }
