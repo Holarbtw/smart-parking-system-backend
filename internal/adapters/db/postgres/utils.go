@@ -1,6 +1,18 @@
 package postgres
 
-import "smart-parking-system/internal/domain"
+import (
+	"context"
+	"smart-parking-system/internal/domain"
+
+	"github.com/jmoiron/sqlx"
+)
+
+func getTx(ctx context.Context) *sqlx.Tx {
+	if tx, ok := ctx.Value(txKey{}).(*sqlx.Tx); ok {
+		return tx
+	}
+	return nil
+}
 
 func mapRowToCar(row carRow) domain.Car {
 	car := domain.Car{
@@ -65,7 +77,7 @@ func mapRowToSpot(row spotRow) *domain.ParkingSpot {
 	return spot
 }
 
-func mapRowToReservation(row resRow) domain.ReservationInfo {
+func mapRowToReservationInfo(row resInfoRow) domain.ReservationInfo {
 	res := domain.ReservationInfo{
 		Reservation: domain.Reservation{
 			ID:           row.ID,
@@ -79,6 +91,20 @@ func mapRowToReservation(row resRow) domain.ReservationInfo {
 			CreatedAt:    row.CreatedAt,
 		},
 		SpotLabel: row.SpotLabel,
+	}
+	return res
+}
+
+func mapRowToReservation(row resRow) *domain.Reservation {
+	res := &domain.Reservation{
+		ID:           row.ID,
+		CarID:        row.CarID,
+		Status:       row.Status,
+		Type:         row.Type,
+		PlannedStart: row.PlannedStart,
+		PlannedEnd:   row.PlannedEnd,
+		ActualStart:  row.ActualStart,
+		ActualEnd:    row.ActualEnd,
 	}
 	return res
 }
