@@ -204,7 +204,7 @@ func (rr *ReservationRepository) GetByID(ctx context.Context, ID int) (*domain.R
 					from reservations r join parking_spots ps on r.spot_id = ps.id
 					where r.id = $1 for update of r`
 	var row resInfoRow
-	
+
 	var executor sqlx.QueryerContext = rr.db
 	if tx := getTx(ctx); tx != nil {
 		executor = tx
@@ -240,4 +240,28 @@ func (rr *ReservationRepository) ConfirmReservation(ctx context.Context, ID int,
 		return err
 	}
 	return nil
+}
+
+func (rr *ReservationRepository) IsSpotOccupied(ctx context.Context, ID int) (bool, error) {
+	query := `select count(*) 
+					from reservations 
+					where spot_id = $1 
+					and status = 'active' 
+					and now() < planned_end`
+
+	var executor sqlx.QueryerContext = rr.db
+	if tx := getTx(ctx); tx != nil {
+		executor = tx
+	}
+
+	var count int
+
+	err := sqlx.GetContext(ctx, executor, &count, query, ID)
+
+	if err != nil {
+		slog.Error("db error", "err", err)
+		return false, err
+	}
+
+	return count > 0, nil
 }

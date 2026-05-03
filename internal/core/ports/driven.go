@@ -28,6 +28,7 @@ type ReservationRepository interface {
 	GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error)
 	GetByID(ctx context.Context, ID int) (*domain.ReservationInfo, error)
 	ConfirmReservation(ctx context.Context, ID int, start *time.Time) error
+	IsSpotOccupied(ctx context.Context, ID int) (bool, error)
 }
 
 type TxManager interface {

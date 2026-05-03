@@ -162,17 +162,26 @@ func (rs *ReservationService) Confirm(ctx context.Context, resID, userID int) (s
 		}
 
 		if reservation.Status != domain.ResStatusPlanned {
-            return domain.ErrInvalidReservationStatus 
-        }
-
+			return domain.ErrInvalidReservationStatus
+		}
 
 		now := time.Now().UTC()
-		if now.After(reservation.PlannedEnd){
+		if now.After(reservation.PlannedEnd) {
 			return domain.ErrReservationExpired
 		}
 
-		if now.Before(reservation.PlannedStart.Add(-timeBeforeReservation*time.Minute)){
+		if now.Before(reservation.PlannedStart.Add(-time.Duration(timeBeforeReservation) * time.Minute)) {
 			return domain.ErrCheckInTooEarly
+		}
+
+		occupied, err := rs.reservationRepository.IsSpotOccupied(ctx, reservation.SpotID)
+
+		if err != nil {
+			return err
+		}
+
+		if occupied {
+			return domain.ErrSpotOccupied
 		}
 
 		return rs.reservationRepository.ConfirmReservation(ctx, resID, &now)

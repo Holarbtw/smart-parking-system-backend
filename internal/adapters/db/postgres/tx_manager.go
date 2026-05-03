@@ -12,13 +12,13 @@ type TransactionManager struct {
 	db *sqlx.DB
 }
 
-func NewTransactionManager(db *sqlx.DB) *TransactionManager{
+func NewTransactionManager(db *sqlx.DB) *TransactionManager {
 	return &TransactionManager{
 		db: db,
 	}
 }
 
-func (tm *TransactionManager) WithinTransaction(ctx context.Context, f func(ctx context.Context) error) error{
+func (tm *TransactionManager) WithinTransaction(ctx context.Context, f func(ctx context.Context) error) error {
 	tx, err := tm.db.BeginTxx(ctx, nil)
 	if err != nil {
 		return err
@@ -26,8 +26,8 @@ func (tm *TransactionManager) WithinTransaction(ctx context.Context, f func(ctx 
 
 	txCtx := context.WithValue(ctx, txKey{}, tx)
 
-	defer func(){
-		if p := recover(); p != nil{
+	defer func() {
+		if p := recover(); p != nil {
 			tx.Rollback()
 			panic(p)
 		}
