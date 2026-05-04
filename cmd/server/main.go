@@ -51,10 +51,11 @@ func main() {
 	userRepo := postgres.NewUserRepository(db)
 	carRepo := postgres.NewCarRepository(db)
 	resRepo := postgres.NewReservationRepository(db)
+	txManger := postgres.NewTransactionManager(db)
 
 	userService := services.NewUserService(userRepo, carRepo)
 	parkingService := services.NewParkingService(spotRepo)
-	reservationService := services.NewReservationService(resRepo, spotRepo, userRepo)
+	reservationService := services.NewReservationService(resRepo, spotRepo, userRepo, txManger)
 
 	parkingHandler := httpHandlers.NewParkingHandler(parkingService)
 	userHandler := httpHandlers.NewUserHandler(userService)

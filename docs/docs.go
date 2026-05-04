@@ -306,6 +306,72 @@ const docTemplate = `{
                 }
             }
         },
+        "/reservations/{id}/confirm": {
+            "post": {
+                "description": "Confirms a planned reservation and sets it to 'active' status.\nAllowed only within a 5-minute window before start until the planned end.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reservations"
+                ],
+                "summary": "Confirm reservation",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID for temporary authorization",
+                        "name": "X-User-Id",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "reservation id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successfully confirmed",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ConfirmReservation"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request: Invalid reservation id, confirming too early or past date, invalid reservation status",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden: Permission belongs to another user",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found: Reservation not found",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict: Spot is occupied by someone else",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/users/me": {
             "get": {
                 "produces": [
@@ -352,6 +418,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "plate_number": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_adapters_http.ConfirmReservation": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "spot_label": {
                     "type": "string"
                 }
             }
