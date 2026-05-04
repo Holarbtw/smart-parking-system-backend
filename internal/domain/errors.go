@@ -23,4 +23,5 @@ var (
 	ErrCheckInTooEarly               = errors.New("it's too early for check-in")
 	ErrInvalidReservationStatus      = errors.New("invalid reservations status for check-in")
 	ErrSpotOccupied                  = errors.New("this spot is still occupied")
+	ErrReservationNotFound           = errors.New("reservation not found")
 )

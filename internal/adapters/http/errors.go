@@ -20,23 +20,29 @@ func handleDetailedError(w http.ResponseWriter, req *http.Request, err error) {
 		errors.Is(err, domain.ErrReservationInPast),
 		errors.Is(err, domain.ErrReservationTooFarInFuture),
 		errors.Is(err, domain.ErrInvalidResType),
-		errors.Is(err, domain.ErrIntervalTooSmall):
+		errors.Is(err, domain.ErrIntervalTooSmall),
+		errors.Is(err, domain.ErrCheckInTooEarly),
+		errors.Is(err, domain.ErrReservationExpired),
+		errors.Is(err, domain.ErrInvalidReservationStatus):
 		http.Error(w, err.Error(), http.StatusBadRequest)
 
 	// Ошибка 404 Not Found
 	case errors.Is(err, domain.ErrSpotNotFound),
 		errors.Is(err, domain.ErrFloorNotFound),
-		errors.Is(err, domain.ErrUserNotFound):
+		errors.Is(err, domain.ErrUserNotFound),
+		errors.Is(err, domain.ErrReservationNotFound):
 		http.Error(w, err.Error(), http.StatusNotFound)
 
 	// Ошибка 403 Forbidden
 	case errors.Is(err, domain.ErrNoAccessToSpot),
-		errors.Is(err, domain.ErrUserFromDifferentCenter):
+		errors.Is(err, domain.ErrUserFromDifferentCenter),
+		errors.Is(err, domain.ErrReservationOwnerMismatch):
 		http.Error(w, err.Error(), http.StatusForbidden)
 
 	// Ошибка 409 Conflict
 	case errors.Is(err, domain.ErrSpotIsAlreadyBooked),
-		errors.Is(err, domain.ErrUserHasOverlappingReservation):
+		errors.Is(err, domain.ErrUserHasOverlappingReservation),
+		errors.Is(err, domain.ErrSpotOccupied):
 		http.Error(w, err.Error(), http.StatusConflict)
 
 	// Ошибка 500
