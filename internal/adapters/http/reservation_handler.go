@@ -7,6 +7,8 @@ import (
 	"smart-parking-system/internal/domain"
 	"strconv"
 	"strings"
+
+	"github.com/go-chi/chi/v5"
 )
 
 type ReservationHandler struct {
@@ -165,6 +167,42 @@ func (handler *ReservationHandler) GetMyReservations(w http.ResponseWriter, req 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(response)
 
+}
+
+// @Summary Confirm reservation
+// @Description Confirms a planned reservation and sets it to 'active' status.
+// @Description Allowed only within a 5-minute window before start until the planned end.
+// @Tags reservations
+// @Produce json
+// @Param X-User-Id header int true "User ID for temporary authorization"
+// @Param id path int true "reservation id"
+// @Success 200 {object} ConfirmReservation "Successfully confirmed"
+// @Failure 400 {string} string "Bad Request: Invalid reservation id, confirming too early or past date, invalid reservation status"
+// @Failure 403 {string} string "Forbidden: Permission belongs to another user"
+// @Failure 404 {string} string "Not Found: Reservation not found"
+// @Failure 409 {string} string "Conflict: Spot is occupied by someone else"
+// @Failure 500 {string} string "Internal server error"
+// @Router /reservations/{id}/confirm [post]
+func (handler *ReservationHandler) Confirm(w http.ResponseWriter, req *http.Request) {
+	strID := chi.URLParam(req, "id")
+	ID, err := strconv.Atoi(strID)
+	if err != nil {
+		http.Error(w, "invalid reservation id format", http.StatusBadRequest)
+		return
+	}
+
+	// Пока нет авторизации, айди юзера берётся из заголовка
+	userID, _ := strconv.Atoi(req.Header.Get("X-User-Id"))
+
+	label, err := handler.reservationService.Confirm(req.Context(), ID, userID)
+	if err != nil {
+		handleDetailedError(w, req, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(ConfirmReservation{Message: "Reservation confirmed", SpotLabel: label})
 }
 
 func mapInfoInUserRes(res domain.ReservationInfo) UserReservationHttp {

@@ -74,3 +74,8 @@ type FloorPlanHttp struct {
 type createReservation struct {
 	ID int `json:"reservation_id"`
 }
+
+type ConfirmReservation struct {
+	SpotLabel string `json:"spot_label"`
+	Message   string `json:"message"`
+}
