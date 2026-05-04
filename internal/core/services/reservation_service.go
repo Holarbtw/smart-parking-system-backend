@@ -166,11 +166,13 @@ func (rs *ReservationService) Confirm(ctx context.Context, resID, userID int) (s
 		}
 
 		now := time.Now().UTC()
-		if now.After(reservation.PlannedEnd) {
+		plannedStart := reservation.PlannedStart.UTC()
+		plannedEnd := reservation.PlannedEnd.UTC()
+		if now.After(plannedEnd) {
 			return domain.ErrReservationExpired
 		}
 
-		if now.Before(reservation.PlannedStart.Add(-time.Duration(timeBeforeReservation) * time.Minute)) {
+		if now.Before(plannedStart.Add(-time.Duration(timeBeforeReservation) * time.Minute)) {
 			return domain.ErrCheckInTooEarly
 		}
 
