@@ -17,6 +17,7 @@ type resInfoRow struct {
 	ID           int                      `db:"id"`
 	SpotID       int                      `db:"spot_id"`
 	SpotLabel    string                   `db:"label"`
+	UserID       int                      `db:"user_id"`
 	CarID        int                      `db:"car_id"`
 	Status       domain.ReservationStatus `db:"status"`
 	Type         domain.ReservationType   `db:"res_type"`
@@ -213,6 +214,9 @@ func (rr *ReservationRepository) GetByID(ctx context.Context, ID int) (*domain.R
 	err := sqlx.GetContext(ctx, executor, &row, query, ID)
 
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrReservationNotFound
+		}
 		slog.Error("unexpected error", "err", err)
 		return nil, err
 	}
