@@ -15,6 +15,7 @@ type SpotRepository interface {
 
 type UserRepository interface {
 	GetByID(ctx context.Context, userID int) (*domain.User, error)
+	GetByLogin(ctx context.Context, login string) (*domain.User, error)
 }
 
 type CarRepository interface {
