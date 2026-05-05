@@ -75,7 +75,7 @@ type createReservation struct {
 	ID int `json:"reservation_id"`
 }
 
-type ConfirmReservation struct {
+type ReservationActionResponse struct {
 	SpotLabel string `json:"spot_label"`
 	Message   string `json:"message"`
 }
