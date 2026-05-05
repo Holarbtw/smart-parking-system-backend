@@ -23,7 +23,8 @@ func handleDetailedError(w http.ResponseWriter, req *http.Request, err error) {
 		errors.Is(err, domain.ErrIntervalTooSmall),
 		errors.Is(err, domain.ErrCheckInTooEarly),
 		errors.Is(err, domain.ErrReservationExpired),
-		errors.Is(err, domain.ErrInvalidReservationStatus):
+		errors.Is(err, domain.ErrInvalidReservationStatus),
+		errors.Is(err, domain.ErrReservationNotStarted):
 		http.Error(w, err.Error(), http.StatusBadRequest)
 
 	// Ошибка 404 Not Found
