@@ -306,6 +306,66 @@ const docTemplate = `{
                 }
             }
         },
+        "/reservations/{id}/check-out": {
+            "post": {
+                "description": "Sets reservation status to 'completed'.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reservations"
+                ],
+                "summary": "Check-out",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID for temporary authorization",
+                        "name": "X-User-Id",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "reservation id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successfully checked-out",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ReservationActionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request: Invalid reservation id, invalid reservation status",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden: Permission belongs to another user",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found: Reservation not found",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/reservations/{id}/confirm": {
             "post": {
                 "description": "Confirms a planned reservation and sets it to 'active' status.\nAllowed only within a 5-minute window before start until the planned end.",
@@ -336,7 +396,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Successfully confirmed",
                         "schema": {
-                            "$ref": "#/definitions/internal_adapters_http.ConfirmReservation"
+                            "$ref": "#/definitions/internal_adapters_http.ReservationActionResponse"
                         }
                     },
                     "400": {
@@ -422,17 +482,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_adapters_http.ConfirmReservation": {
-            "type": "object",
-            "properties": {
-                "message": {
-                    "type": "string"
-                },
-                "spot_label": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_adapters_http.FloorPlanHttp": {
             "type": "object",
             "properties": {
@@ -494,6 +543,17 @@ const docTemplate = `{
                 },
                 "y": {
                     "type": "integer"
+                }
+            }
+        },
+        "internal_adapters_http.ReservationActionResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "spot_label": {
+                    "type": "string"
                 }
             }
         },
