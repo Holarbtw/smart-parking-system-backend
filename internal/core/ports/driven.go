@@ -29,6 +29,7 @@ type ReservationRepository interface {
 	GetByID(ctx context.Context, ID int) (*domain.ReservationInfo, error)
 	ConfirmReservation(ctx context.Context, ID int, start *time.Time) error
 	IsSpotOccupied(ctx context.Context, ID int) (bool, error)
+	CheckOut(ctx context.Context, ID int, end *time.Time) error
 }
 
 type TxManager interface {

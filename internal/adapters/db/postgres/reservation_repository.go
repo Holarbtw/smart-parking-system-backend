@@ -269,3 +269,23 @@ func (rr *ReservationRepository) IsSpotOccupied(ctx context.Context, ID int) (bo
 
 	return count > 0, nil
 }
+
+func (rr *ReservationRepository) CheckOut(ctx context.Context, ID int, end *time.Time) error {
+	query := `update reservations
+					set status = 'completed',
+						actual_end = $2
+					where id = $1`
+
+	var exec sqlx.ExtContext = rr.db
+	if tx := getTx(ctx); tx != nil {
+		exec = tx
+	}
+
+	_, err := exec.ExecContext(ctx, query, ID, end)
+
+	if err != nil {
+		slog.Error("unexpected error", "err", err)
+		return err
+	}
+	return nil
+}

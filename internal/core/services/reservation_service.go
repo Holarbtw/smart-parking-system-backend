@@ -191,3 +191,35 @@ func (rs *ReservationService) Confirm(ctx context.Context, resID, userID int) (s
 
 	return spotLabel, err
 }
+
+func (rs *ReservationService) CheckOut(ctx context.Context, resID, userID int) (string, error) {
+	var spotLabel string
+
+	err := rs.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
+		reservation, err := rs.reservationRepository.GetByID(ctx, resID)
+
+		if err != nil {
+			return err
+		}
+
+		spotLabel = reservation.SpotLabel
+
+		if reservation.UserID != userID {
+			slog.Warn("unauthorized check-out attempt",
+				"reservation_id", resID,
+				"request_user_id", userID,
+				"actual_owner_id", reservation.UserID)
+			return domain.ErrReservationOwnerMismatch
+		}
+
+		if reservation.Status != domain.ResStatusActive {
+			return domain.ErrReservationNotStarted
+		}
+
+		now := time.Now().UTC()
+
+		return rs.reservationRepository.CheckOut(ctx, resID, &now)
+	})
+
+	return spotLabel, err
+}

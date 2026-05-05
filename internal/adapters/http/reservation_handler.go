@@ -176,7 +176,7 @@ func (handler *ReservationHandler) GetMyReservations(w http.ResponseWriter, req 
 // @Produce json
 // @Param X-User-Id header int true "User ID for temporary authorization"
 // @Param id path int true "reservation id"
-// @Success 200 {object} ConfirmReservation "Successfully confirmed"
+// @Success 200 {object} ReservationActionResponse "Successfully confirmed"
 // @Failure 400 {string} string "Bad Request: Invalid reservation id, confirming too early or past date, invalid reservation status"
 // @Failure 403 {string} string "Forbidden: Permission belongs to another user"
 // @Failure 404 {string} string "Not Found: Reservation not found"
@@ -202,7 +202,47 @@ func (handler *ReservationHandler) Confirm(w http.ResponseWriter, req *http.Requ
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(ConfirmReservation{Message: "Reservation confirmed", SpotLabel: label})
+	json.NewEncoder(w).Encode(ReservationActionResponse{
+		Message:   "Reservation confirmed",
+		SpotLabel: label,
+	})
+}
+
+// @Summary Check-out
+// @Description Sets reservation status to 'completed'.
+// @Tags reservations
+// @Produce json
+// @Param X-User-Id header int true "User ID for temporary authorization"
+// @Param id path int true "reservation id"
+// @Success 200 {object} ReservationActionResponse "Successfully checked-out"
+// @Failure 400 {string} string "Bad Request: Invalid reservation id, invalid reservation status"
+// @Failure 403 {string} string "Forbidden: Permission belongs to another user"
+// @Failure 404 {string} string "Not Found: Reservation not found"
+// @Failure 500 {string} string "Internal server error"
+// @Router /reservations/{id}/check-out [post]
+func (handler *ReservationHandler) CheckOut(w http.ResponseWriter, req *http.Request) {
+	strID := chi.URLParam(req, "id")
+	ID, err := strconv.Atoi(strID)
+	if err != nil {
+		http.Error(w, "invalid reservation id format", http.StatusBadRequest)
+		return
+	}
+
+	// Пока нет авторизации, айди юзера берётся из заголовка
+	userID, _ := strconv.Atoi(req.Header.Get("X-User-Id"))
+
+	label, err := handler.reservationService.CheckOut(req.Context(), ID, userID)
+	if err != nil {
+		handleDetailedError(w, req, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(ReservationActionResponse{
+		Message:   "Reservation ended successfully",
+		SpotLabel: label,
+	})
 }
 
 func mapInfoInUserRes(res domain.ReservationInfo) UserReservationHttp {
