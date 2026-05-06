@@ -20,11 +20,16 @@ import (
 	_ "smart-parking-system/docs"
 )
 
+const tokenTTL = 8 * time.Hour
+
 // @title Smart parking system API
 // @version 1.0
 // @host localhost:8080
 // @BasePath /api/v1
-
+// @securityDefinitions.apikey ApiKeyAuth
+// @in header
+// @name Authorization
+// @description Type "Bearer " followed by a space and then your token.
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 
@@ -55,13 +60,15 @@ func main() {
 
 	userService := services.NewUserService(userRepo, carRepo)
 	parkingService := services.NewParkingService(spotRepo)
-	reservationService := services.NewReservationService(resRepo, spotRepo, userRepo, txManger)
+	reservationService := services.NewReservationService(resRepo, spotRepo, userRepo, carRepo, txManger)
+	authService := services.NewAuthService(userRepo, cfg.JWTSecret, tokenTTL)
 
 	parkingHandler := httpHandlers.NewParkingHandler(parkingService)
 	userHandler := httpHandlers.NewUserHandler(userService)
 	reservationHandler := httpHandlers.NewReservationHandler(reservationService)
+	authHandler := httpHandlers.NewAuthHandler(authService)
 
-	router := httpHandlers.NewRouter(parkingHandler, userHandler, reservationHandler)
+	router := httpHandlers.NewRouter(parkingHandler, userHandler, reservationHandler, authHandler)
 
 	srv := &http.Server{
 		Addr:    ":8080",

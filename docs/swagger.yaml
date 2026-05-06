@@ -1,6 +1,30 @@
 basePath: /api/v1
 definitions:
-  internal_adapters_http.CarHttp:
+  domain.ReservationStatus:
+    enum:
+    - planned
+    - active
+    - completed
+    - cancelled
+    - no_show
+    type: string
+    x-enum-varnames:
+    - ResStatusPlanned
+    - ResStatusActive
+    - ResStatusCompleted
+    - ResStatusCancelled
+    - ResStatusNoShow
+  domain.ReservationType:
+    enum:
+    - hold
+    - schedule
+    - drive_in
+    type: string
+    x-enum-varnames:
+    - ResTypeHold
+    - ResTypeSchedule
+    - ResTypeDriveIn
+  http.CarHttp:
     properties:
       brand:
         type: string
@@ -13,23 +37,35 @@ definitions:
       plate_number:
         type: string
     type: object
-  internal_adapters_http.FloorPlanHttp:
+  http.FloorPlanHttp:
     properties:
       floor:
         type: integer
       spots:
         items:
-          $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
+          $ref: '#/definitions/http.ParkingSpotHttp'
         type: array
       svg_background:
         type: string
       viewbox:
         type: string
     type: object
-  internal_adapters_http.ParkingSpotHttp:
+  http.LoginRequest:
+    properties:
+      login:
+        type: string
+      password:
+        type: string
+    type: object
+  http.LoginResponse:
+    properties:
+      token:
+        type: string
+    type: object
+  http.ParkingSpotHttp:
     properties:
       car:
-        $ref: '#/definitions/internal_adapters_http.CarHttp'
+        $ref: '#/definitions/http.CarHttp'
       center_id:
         type: integer
       floor:
@@ -39,7 +75,7 @@ definitions:
       label:
         type: string
       reservation:
-        $ref: '#/definitions/internal_adapters_http.SpotReservationHttp'
+        $ref: '#/definitions/http.SpotReservationHttp'
       restriction_group:
         type: string
       spot_id:
@@ -47,7 +83,7 @@ definitions:
       status:
         type: string
       user:
-        $ref: '#/definitions/internal_adapters_http.UserHttp'
+        $ref: '#/definitions/http.UserHttp'
       w:
         type: integer
       x:
@@ -55,14 +91,14 @@ definitions:
       "y":
         type: integer
     type: object
-  internal_adapters_http.ReservationActionResponse:
+  http.ReservationActionResponse:
     properties:
       message:
         type: string
       spot_label:
         type: string
     type: object
-  internal_adapters_http.ReservationRequest:
+  http.ReservationRequest:
     properties:
       car_id:
         type: integer
@@ -72,12 +108,13 @@ definitions:
         type: string
       reservation_type:
         allOf:
-        - $ref: '#/definitions/smart-parking-system_internal_domain.ReservationType'
+        - $ref: '#/definitions/domain.ReservationType'
         description: 'Type of reservation: ''hold'' (1 hour from now) or ''schedule''
           (specific interval)'
         enum:
         - hold
         - schedule
+        - drive_in
       spot_id:
         type: integer
       start_time:
@@ -85,12 +122,12 @@ definitions:
         example: "2025-06-01T10:00:00Z"
         type: string
     type: object
-  internal_adapters_http.SpotReservationHttp:
+  http.SpotReservationHttp:
     properties:
       planned_end:
         type: string
     type: object
-  internal_adapters_http.UserHttp:
+  http.UserHttp:
     properties:
       category:
         type: string
@@ -109,16 +146,16 @@ definitions:
       user_id:
         type: integer
     type: object
-  internal_adapters_http.UserMeResponse:
+  http.UserMeResponse:
     properties:
       cars:
         items:
-          $ref: '#/definitions/internal_adapters_http.CarHttp'
+          $ref: '#/definitions/http.CarHttp'
         type: array
       user:
-        $ref: '#/definitions/internal_adapters_http.UserHttp'
+        $ref: '#/definitions/http.UserHttp'
     type: object
-  internal_adapters_http.UserReservationHttp:
+  http.UserReservationHttp:
     properties:
       actual_end:
         type: string
@@ -139,40 +176,50 @@ definitions:
       spot_label:
         type: string
       status:
-        $ref: '#/definitions/smart-parking-system_internal_domain.ReservationStatus'
+        $ref: '#/definitions/domain.ReservationStatus'
       type:
-        $ref: '#/definitions/smart-parking-system_internal_domain.ReservationType'
+        $ref: '#/definitions/domain.ReservationType'
     type: object
-  smart-parking-system_internal_domain.ReservationStatus:
-    enum:
-    - planned
-    - active
-    - completed
-    - cancelled
-    - no_show
-    type: string
-    x-enum-varnames:
-    - ResStatusPlanned
-    - ResStatusActive
-    - ResStatusCompleted
-    - ResStatusCancelled
-    - ResStatusNoShow
-  smart-parking-system_internal_domain.ReservationType:
-    enum:
-    - hold
-    - schedule
-    - drive_in
-    type: string
-    x-enum-varnames:
-    - ResTypeHold
-    - ResTypeSchedule
-    - ResTypeDriveIn
 host: localhost:8080
 info:
   contact: {}
   title: Smart parking system API
   version: "1.0"
 paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticates a user and returns a JWT token.
+      parameters:
+      - description: Login credentials
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/http.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Successfully authenticated
+          schema:
+            $ref: '#/definitions/http.LoginResponse'
+        "400":
+          description: Invalid input or missing fields
+          schema:
+            type: string
+        "401":
+          description: Invalid login or password
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: Login user
+      tags:
+      - auth
   /business-centers/{bc_id}/floors/{floor}:
     get:
       parameters:
@@ -192,7 +239,7 @@ paths:
         "200":
           description: Floor plan
           schema:
-            $ref: '#/definitions/internal_adapters_http.FloorPlanHttp'
+            $ref: '#/definitions/http.FloorPlanHttp'
         "400":
           description: Invalid business center id or floor format
           schema:
@@ -205,6 +252,8 @@ paths:
           description: Internal server error
           schema:
             type: string
+      security:
+      - ApiKeyAuth: []
       summary: Returns floor plan with all spots
       tags:
       - spots
@@ -223,7 +272,7 @@ paths:
           description: List of spots
           schema:
             items:
-              $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
+              $ref: '#/definitions/http.ParkingSpotHttp'
             type: array
         "400":
           description: Invalid business center id format
@@ -237,6 +286,8 @@ paths:
           description: Internal server error
           schema:
             type: string
+      security:
+      - ApiKeyAuth: []
       summary: Returns all parking spots
       tags:
       - spots
@@ -259,7 +310,7 @@ paths:
         "200":
           description: Parking spot
           schema:
-            $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
+            $ref: '#/definitions/http.ParkingSpotHttp'
         "400":
           description: Invalid business center id or spot id format
           schema:
@@ -272,6 +323,8 @@ paths:
           description: Internal server error
           schema:
             type: string
+      security:
+      - ApiKeyAuth: []
       summary: Returns parking spot by id
       tags:
       - spots
@@ -285,17 +338,12 @@ paths:
         - `hold`: Temporary spot hold. Time fields are ignored (server sets +1 hour).
         - `drive_in`: Spontaneous ad-hoc entry. Time fields are ignored (status is immediately `active`, server sets limit to end of day).
       parameters:
-      - description: User ID for temporary authorization (to be replaced by JWT)
-        in: header
-        name: X-User-Id
-        required: true
-        type: integer
       - description: Reservation Details
         in: body
         name: input
         required: true
         schema:
-          $ref: '#/definitions/internal_adapters_http.ReservationRequest'
+          $ref: '#/definitions/http.ReservationRequest'
       produces:
       - application/json
       responses:
@@ -325,6 +373,8 @@ paths:
           description: Internal server error
           schema:
             type: string
+      security:
+      - ApiKeyAuth: []
       summary: Create a reservation or check-in directly
       tags:
       - reservations
@@ -332,11 +382,6 @@ paths:
     post:
       description: Sets reservation status to 'completed'.
       parameters:
-      - description: User ID for temporary authorization
-        in: header
-        name: X-User-Id
-        required: true
-        type: integer
       - description: reservation id
         in: path
         name: id
@@ -348,7 +393,7 @@ paths:
         "200":
           description: Successfully checked-out
           schema:
-            $ref: '#/definitions/internal_adapters_http.ReservationActionResponse'
+            $ref: '#/definitions/http.ReservationActionResponse'
         "400":
           description: 'Bad Request: Invalid reservation id, invalid reservation status'
           schema:
@@ -365,6 +410,8 @@ paths:
           description: Internal server error
           schema:
             type: string
+      security:
+      - ApiKeyAuth: []
       summary: Check-out
       tags:
       - reservations
@@ -374,11 +421,6 @@ paths:
         Confirms a planned reservation and sets it to 'active' status.
         Allowed only within a 5-minute window before start until the planned end.
       parameters:
-      - description: User ID for temporary authorization
-        in: header
-        name: X-User-Id
-        required: true
-        type: integer
       - description: reservation id
         in: path
         name: id
@@ -390,7 +432,7 @@ paths:
         "200":
           description: Successfully confirmed
           schema:
-            $ref: '#/definitions/internal_adapters_http.ReservationActionResponse'
+            $ref: '#/definitions/http.ReservationActionResponse'
         "400":
           description: 'Bad Request: Invalid reservation id, confirming too early
             or past date, invalid reservation status'
@@ -412,6 +454,8 @@ paths:
           description: Internal server error
           schema:
             type: string
+      security:
+      - ApiKeyAuth: []
       summary: Confirm reservation
       tags:
       - reservations
@@ -421,11 +465,6 @@ paths:
         Returns a list of reservations for the current user.
         Supports pagination (limit/offset) and filtering by status.
       parameters:
-      - description: User ID for temporary authorization
-        in: header
-        name: X-User-Id
-        required: true
-        type: integer
       - description: Max number of records to return (default 10, max 100)
         in: query
         name: limit
@@ -446,7 +485,7 @@ paths:
           description: List of user reservations
           schema:
             items:
-              $ref: '#/definitions/internal_adapters_http.UserReservationHttp'
+              $ref: '#/definitions/http.UserReservationHttp'
             type: array
         "400":
           description: Invalid query parameters (limit or offset is not a number)
@@ -456,25 +495,29 @@ paths:
           description: Internal server error
           schema:
             type: string
+      security:
+      - ApiKeyAuth: []
       summary: Get my reservations
       tags:
       - reservations
   /users/me:
     get:
-      parameters:
-      - description: User ID
-        in: header
-        name: X-User-Id
-        required: true
-        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapters_http.UserMeResponse'
+            $ref: '#/definitions/http.UserMeResponse'
+      security:
+      - ApiKeyAuth: []
       summary: Get current user profile
       tags:
       - users
+securityDefinitions:
+  ApiKeyAuth:
+    description: Type "Bearer " followed by a space and then your token.
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"

@@ -15,8 +15,65 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/auth/login": {
+            "post": {
+                "description": "Authenticates a user and returns a JWT token.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Login user",
+                "parameters": [
+                    {
+                        "description": "Login credentials",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/http.LoginRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successfully authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/http.LoginResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input or missing fields",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid login or password",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/business-centers/{bc_id}/floors/{floor}": {
             "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -44,7 +101,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Floor plan",
                         "schema": {
-                            "$ref": "#/definitions/internal_adapters_http.FloorPlanHttp"
+                            "$ref": "#/definitions/http.FloorPlanHttp"
                         }
                     },
                     "400": {
@@ -70,6 +127,11 @@ const docTemplate = `{
         },
         "/business-centers/{bc_id}/spots": {
             "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -92,7 +154,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
+                                "$ref": "#/definitions/http.ParkingSpotHttp"
                             }
                         }
                     },
@@ -119,6 +181,11 @@ const docTemplate = `{
         },
         "/business-centers/{bc_id}/spots/{id}": {
             "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -146,7 +213,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Parking spot",
                         "schema": {
-                            "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
+                            "$ref": "#/definitions/http.ParkingSpotHttp"
                         }
                     },
                     "400": {
@@ -172,6 +239,11 @@ const docTemplate = `{
         },
         "/reservations": {
             "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Manages the creation of a parking session. Behavior depends on the ` + "`" + `reservation_type` + "`" + `:\n- ` + "`" + `schedule` + "`" + `: Advance booking. ` + "`" + `start_time` + "`" + ` and ` + "`" + `end_time` + "`" + ` are required.\n- ` + "`" + `hold` + "`" + `: Temporary spot hold. Time fields are ignored (server sets +1 hour).\n- ` + "`" + `drive_in` + "`" + `: Spontaneous ad-hoc entry. Time fields are ignored (status is immediately ` + "`" + `active` + "`" + `, server sets limit to end of day).",
                 "consumes": [
                     "application/json"
@@ -185,19 +257,12 @@ const docTemplate = `{
                 "summary": "Create a reservation or check-in directly",
                 "parameters": [
                     {
-                        "type": "integer",
-                        "description": "User ID for temporary authorization (to be replaced by JWT)",
-                        "name": "X-User-Id",
-                        "in": "header",
-                        "required": true
-                    },
-                    {
                         "description": "Reservation Details",
                         "name": "input",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/internal_adapters_http.ReservationRequest"
+                            "$ref": "#/definitions/http.ReservationRequest"
                         }
                     }
                 ],
@@ -246,6 +311,11 @@ const docTemplate = `{
         },
         "/reservations/me": {
             "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Returns a list of reservations for the current user.\nSupports pagination (limit/offset) and filtering by status.",
                 "produces": [
                     "application/json"
@@ -255,13 +325,6 @@ const docTemplate = `{
                 ],
                 "summary": "Get my reservations",
                 "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "User ID for temporary authorization",
-                        "name": "X-User-Id",
-                        "in": "header",
-                        "required": true
-                    },
                     {
                         "type": "integer",
                         "description": "Max number of records to return (default 10, max 100)",
@@ -287,7 +350,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_adapters_http.UserReservationHttp"
+                                "$ref": "#/definitions/http.UserReservationHttp"
                             }
                         }
                     },
@@ -308,6 +371,11 @@ const docTemplate = `{
         },
         "/reservations/{id}/check-out": {
             "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Sets reservation status to 'completed'.",
                 "produces": [
                     "application/json"
@@ -317,13 +385,6 @@ const docTemplate = `{
                 ],
                 "summary": "Check-out",
                 "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "User ID for temporary authorization",
-                        "name": "X-User-Id",
-                        "in": "header",
-                        "required": true
-                    },
                     {
                         "type": "integer",
                         "description": "reservation id",
@@ -336,7 +397,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Successfully checked-out",
                         "schema": {
-                            "$ref": "#/definitions/internal_adapters_http.ReservationActionResponse"
+                            "$ref": "#/definitions/http.ReservationActionResponse"
                         }
                     },
                     "400": {
@@ -368,6 +429,11 @@ const docTemplate = `{
         },
         "/reservations/{id}/confirm": {
             "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Confirms a planned reservation and sets it to 'active' status.\nAllowed only within a 5-minute window before start until the planned end.",
                 "produces": [
                     "application/json"
@@ -377,13 +443,6 @@ const docTemplate = `{
                 ],
                 "summary": "Confirm reservation",
                 "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "User ID for temporary authorization",
-                        "name": "X-User-Id",
-                        "in": "header",
-                        "required": true
-                    },
                     {
                         "type": "integer",
                         "description": "reservation id",
@@ -396,7 +455,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Successfully confirmed",
                         "schema": {
-                            "$ref": "#/definitions/internal_adapters_http.ReservationActionResponse"
+                            "$ref": "#/definitions/http.ReservationActionResponse"
                         }
                     },
                     "400": {
@@ -434,6 +493,11 @@ const docTemplate = `{
         },
         "/users/me": {
             "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -441,20 +505,11 @@ const docTemplate = `{
                     "users"
                 ],
                 "summary": "Get current user profile",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "User ID",
-                        "name": "X-User-Id",
-                        "in": "header",
-                        "required": true
-                    }
-                ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_adapters_http.UserMeResponse"
+                            "$ref": "#/definitions/http.UserMeResponse"
                         }
                     }
                 }
@@ -462,7 +517,37 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "internal_adapters_http.CarHttp": {
+        "domain.ReservationStatus": {
+            "type": "string",
+            "enum": [
+                "planned",
+                "active",
+                "completed",
+                "cancelled",
+                "no_show"
+            ],
+            "x-enum-varnames": [
+                "ResStatusPlanned",
+                "ResStatusActive",
+                "ResStatusCompleted",
+                "ResStatusCancelled",
+                "ResStatusNoShow"
+            ]
+        },
+        "domain.ReservationType": {
+            "type": "string",
+            "enum": [
+                "hold",
+                "schedule",
+                "drive_in"
+            ],
+            "x-enum-varnames": [
+                "ResTypeHold",
+                "ResTypeSchedule",
+                "ResTypeDriveIn"
+            ]
+        },
+        "http.CarHttp": {
             "type": "object",
             "properties": {
                 "brand": {
@@ -482,7 +567,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_adapters_http.FloorPlanHttp": {
+        "http.FloorPlanHttp": {
             "type": "object",
             "properties": {
                 "floor": {
@@ -491,7 +576,7 @@ const docTemplate = `{
                 "spots": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
+                        "$ref": "#/definitions/http.ParkingSpotHttp"
                     }
                 },
                 "svg_background": {
@@ -502,11 +587,30 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_adapters_http.ParkingSpotHttp": {
+        "http.LoginRequest": {
+            "type": "object",
+            "properties": {
+                "login": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                }
+            }
+        },
+        "http.LoginResponse": {
+            "type": "object",
+            "properties": {
+                "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "http.ParkingSpotHttp": {
             "type": "object",
             "properties": {
                 "car": {
-                    "$ref": "#/definitions/internal_adapters_http.CarHttp"
+                    "$ref": "#/definitions/http.CarHttp"
                 },
                 "center_id": {
                     "type": "integer"
@@ -521,7 +625,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "reservation": {
-                    "$ref": "#/definitions/internal_adapters_http.SpotReservationHttp"
+                    "$ref": "#/definitions/http.SpotReservationHttp"
                 },
                 "restriction_group": {
                     "type": "string"
@@ -533,7 +637,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "user": {
-                    "$ref": "#/definitions/internal_adapters_http.UserHttp"
+                    "$ref": "#/definitions/http.UserHttp"
                 },
                 "w": {
                     "type": "integer"
@@ -546,7 +650,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_adapters_http.ReservationActionResponse": {
+        "http.ReservationActionResponse": {
             "type": "object",
             "properties": {
                 "message": {
@@ -557,7 +661,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_adapters_http.ReservationRequest": {
+        "http.ReservationRequest": {
             "type": "object",
             "properties": {
                 "car_id": {
@@ -572,11 +676,12 @@ const docTemplate = `{
                     "description": "Type of reservation: 'hold' (1 hour from now) or 'schedule' (specific interval)",
                     "enum": [
                         "hold",
-                        "schedule"
+                        "schedule",
+                        "drive_in"
                     ],
                     "allOf": [
                         {
-                            "$ref": "#/definitions/smart-parking-system_internal_domain.ReservationType"
+                            "$ref": "#/definitions/domain.ReservationType"
                         }
                     ]
                 },
@@ -590,7 +695,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_adapters_http.SpotReservationHttp": {
+        "http.SpotReservationHttp": {
             "type": "object",
             "properties": {
                 "planned_end": {
@@ -598,7 +703,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_adapters_http.UserHttp": {
+        "http.UserHttp": {
             "type": "object",
             "properties": {
                 "category": {
@@ -627,21 +732,21 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_adapters_http.UserMeResponse": {
+        "http.UserMeResponse": {
             "type": "object",
             "properties": {
                 "cars": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/internal_adapters_http.CarHttp"
+                        "$ref": "#/definitions/http.CarHttp"
                     }
                 },
                 "user": {
-                    "$ref": "#/definitions/internal_adapters_http.UserHttp"
+                    "$ref": "#/definitions/http.UserHttp"
                 }
             }
         },
-        "internal_adapters_http.UserReservationHttp": {
+        "http.UserReservationHttp": {
             "type": "object",
             "properties": {
                 "actual_end": {
@@ -672,42 +777,20 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/smart-parking-system_internal_domain.ReservationStatus"
+                    "$ref": "#/definitions/domain.ReservationStatus"
                 },
                 "type": {
-                    "$ref": "#/definitions/smart-parking-system_internal_domain.ReservationType"
+                    "$ref": "#/definitions/domain.ReservationType"
                 }
             }
-        },
-        "smart-parking-system_internal_domain.ReservationStatus": {
-            "type": "string",
-            "enum": [
-                "planned",
-                "active",
-                "completed",
-                "cancelled",
-                "no_show"
-            ],
-            "x-enum-varnames": [
-                "ResStatusPlanned",
-                "ResStatusActive",
-                "ResStatusCompleted",
-                "ResStatusCancelled",
-                "ResStatusNoShow"
-            ]
-        },
-        "smart-parking-system_internal_domain.ReservationType": {
-            "type": "string",
-            "enum": [
-                "hold",
-                "schedule",
-                "drive_in"
-            ],
-            "x-enum-varnames": [
-                "ResTypeHold",
-                "ResTypeSchedule",
-                "ResTypeDriveIn"
-            ]
+        }
+    },
+    "securityDefinitions": {
+        "ApiKeyAuth": {
+            "description": "Type \"Bearer \" followed by a space and then your token.",
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
         }
     }
 }`
