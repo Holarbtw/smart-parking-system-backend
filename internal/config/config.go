@@ -16,6 +16,7 @@ type Config struct {
 		Port     string `env:"DB_PORT" env-default:"5432"`
 		Name     string `env:"DB_NAME" env-default:"db"`
 	}
+	JWTSecret string `env:"JWT_SECRET"`
 }
 
 var config *Config
