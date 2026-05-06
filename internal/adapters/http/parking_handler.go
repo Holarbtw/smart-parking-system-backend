@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"smart-parking-system/internal/core/ports"
-	"smart-parking-system/internal/domain"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
@@ -23,6 +22,7 @@ func NewParkingHandler(service ports.ParkingService) *ParkingHandler {
 // @Summary Returns all parking spots
 // @Tags spots
 // @Produce json
+// @Security ApiKeyAuth
 // @Param bc_id path int true "business center id"
 // @Success 200 {array} ParkingSpotHttp "List of spots"
 // @Failure 400 {string} string "Invalid business center id format"
@@ -46,8 +46,13 @@ func (handler *ParkingHandler) GetSpots(w http.ResponseWriter, req *http.Request
 
 	spots := make([]ParkingSpotHttp, len(data))
 
-	// Пока нет авторизации юзер всегда админ
-	userRole := domain.RoleAdmin
+	auth, ok := getAuthInfo(req)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	userRole := auth.Role
 
 	for i, d := range data {
 		spots[i] = mapSpotToResponse(d, userRole)
@@ -61,6 +66,7 @@ func (handler *ParkingHandler) GetSpots(w http.ResponseWriter, req *http.Request
 // @Summary Returns parking spot by id
 // @Tags spots
 // @Produce json
+// @Security ApiKeyAuth
 // @Param bc_id path int true "business center id"
 // @Param id path int true "parking spot id"
 // @Success 200 {object} ParkingSpotHttp "Parking spot"
@@ -91,8 +97,13 @@ func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Requ
 		return
 	}
 
-	// Пока нет авторизации юзер всегда админ
-	userRole := domain.RoleAdmin
+	auth, ok := getAuthInfo(req)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	userRole := auth.Role
 
 	response := mapSpotToResponse(*spot, userRole)
 
@@ -103,6 +114,7 @@ func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Requ
 // @Summary Returns floor plan with all spots
 // @Tags spots
 // @Produce json
+// @Security ApiKeyAuth
 // @Param bc_id path int true "business center id"
 // @Param floor path int true "floor level"
 // @Success 200 {object} FloorPlanHttp "Floor plan"
@@ -137,7 +149,14 @@ func (handler *ParkingHandler) GetFloorPlan(w http.ResponseWriter, req *http.Req
 		SvgBackground: floorPlan.SvgBackground,
 		ViewBox:       floorPlan.ViewBox,
 	}
-	userRole := domain.RoleAdmin
+
+	auth, ok := getAuthInfo(req)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	userRole := auth.Role
 
 	spots := make([]ParkingSpotHttp, len(floorPlan.Spots))
 	for i, s := range floorPlan.Spots {
@@ -147,48 +166,4 @@ func (handler *ParkingHandler) GetFloorPlan(w http.ResponseWriter, req *http.Req
 	floorResponse.Spots = spots
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(floorResponse)
-}
-
-func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSpotHttp {
-	resp := ParkingSpotHttp{
-		ID:               s.ID,
-		CenterId:         s.CenterID,
-		Floor:            s.Floor,
-		Label:            s.Label,
-		Status:           string(s.Status),
-		RestrictionGroup: string(s.RestrictionGroup),
-		X:                s.X,
-		Y:                s.Y,
-		W:                s.W,
-		H:                s.H,
-	}
-
-	if userRole == domain.RoleAdmin {
-		if s.OccupiedBy != nil {
-			resp.User = &UserHttp{
-				ID:          s.OccupiedBy.ID,
-				FirstName:   s.OccupiedBy.FirstName,
-				LastName:    s.OccupiedBy.LastName,
-				Email:       s.OccupiedBy.Email,
-				PhoneNumber: s.OccupiedBy.PhoneNumber,
-				Category:    string(s.OccupiedBy.Category),
-				HasRemote:   s.OccupiedBy.HasRemote,
-			}
-
-			resp.Car = &CarHttp{
-				ID:          s.OccupiedByCar.ID,
-				PlateNumber: s.OccupiedByCar.PlateNumber,
-				Brand:       s.OccupiedByCar.Brand,
-				Model:       s.OccupiedByCar.Model,
-				Color:       s.OccupiedByCar.Color,
-			}
-		}
-
-		if s.CurrentReservation != nil {
-			resp.Reservation = &SpotReservationHttp{
-				PlannedEnd: &s.CurrentReservation.PlannedEnd,
-			}
-		}
-	}
-	return resp
 }

@@ -1,0 +1,72 @@
+package http
+
+import (
+	"net/http"
+	"smart-parking-system/internal/domain"
+)
+
+func mapInfoInUserRes(res domain.ReservationInfo) UserReservationHttp {
+	r := UserReservationHttp{
+		ID:           res.ID,
+		SpotID:       res.SpotID,
+		SpotLabel:    res.SpotLabel,
+		CarID:        res.CarID,
+		Status:       res.Status,
+		Type:         res.Type,
+		PlannedStart: res.PlannedStart,
+		PlannedEnd:   res.PlannedEnd,
+		ActualStart:  res.ActualStart,
+		ActualEnd:    res.ActualEnd,
+		CreatedAt:    res.CreatedAt,
+	}
+	return r
+}
+
+func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSpotHttp {
+	resp := ParkingSpotHttp{
+		ID:               s.ID,
+		CenterId:         s.CenterID,
+		Floor:            s.Floor,
+		Label:            s.Label,
+		Status:           string(s.Status),
+		RestrictionGroup: string(s.RestrictionGroup),
+		X:                s.X,
+		Y:                s.Y,
+		W:                s.W,
+		H:                s.H,
+	}
+
+	if userRole == domain.RoleAdmin {
+		if s.OccupiedBy != nil {
+			resp.User = &UserHttp{
+				ID:          s.OccupiedBy.ID,
+				FirstName:   s.OccupiedBy.FirstName,
+				LastName:    s.OccupiedBy.LastName,
+				Email:       s.OccupiedBy.Email,
+				PhoneNumber: s.OccupiedBy.PhoneNumber,
+				Category:    string(s.OccupiedBy.Category),
+				HasRemote:   s.OccupiedBy.HasRemote,
+			}
+
+			resp.Car = &CarHttp{
+				ID:          s.OccupiedByCar.ID,
+				PlateNumber: s.OccupiedByCar.PlateNumber,
+				Brand:       s.OccupiedByCar.Brand,
+				Model:       s.OccupiedByCar.Model,
+				Color:       s.OccupiedByCar.Color,
+			}
+		}
+
+		if s.CurrentReservation != nil {
+			resp.Reservation = &SpotReservationHttp{
+				PlannedEnd: &s.CurrentReservation.PlannedEnd,
+			}
+		}
+	}
+	return resp
+}
+
+func getAuthInfo(req *http.Request) (*domain.AuthContext, bool) {
+	auth, ok := req.Context().Value(authKey).(domain.AuthContext)
+	return &auth, ok
+}

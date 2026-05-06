@@ -28,7 +28,8 @@ func handleDetailedError(w http.ResponseWriter, req *http.Request, err error) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 
 	// Ошибка 401 Unauthorized
-	case errors.Is(err, domain.ErrInvalidCredentials):
+	case errors.Is(err, domain.ErrInvalidCredentials),
+		errors.Is(err, domain.ErrInvalidToken):
 		http.Error(w, err.Error(), http.StatusUnauthorized)
 
 	// Ошибка 404 Not Found
@@ -41,7 +42,8 @@ func handleDetailedError(w http.ResponseWriter, req *http.Request, err error) {
 	// Ошибка 403 Forbidden
 	case errors.Is(err, domain.ErrNoAccessToSpot),
 		errors.Is(err, domain.ErrUserFromDifferentCenter),
-		errors.Is(err, domain.ErrReservationOwnerMismatch):
+		errors.Is(err, domain.ErrReservationOwnerMismatch),
+		errors.Is(err, domain.ErrCarNotOwnedByUser):
 		http.Error(w, err.Error(), http.StatusForbidden)
 
 	// Ошибка 409 Conflict

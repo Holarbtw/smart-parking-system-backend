@@ -27,7 +27,7 @@ func NewReservationHandler(resService ports.ReservationService) *ReservationHand
 // @Tags reservations
 // @Accept json
 // @Produce json
-// @Param X-User-Id header int true "User ID for temporary authorization (to be replaced by JWT)"
+// @Security ApiKeyAuth
 // @Param input body ReservationRequest true "Reservation Details"
 // @Success 201 {object} map[string]int "Successfully created. Returns ID, e.g., {\"id\": 123}"
 // @Failure 400 {string} string "Bad Request: Invalid type, interval too small, or past date"
@@ -64,8 +64,14 @@ func (handler *ReservationHandler) CreateReservation(w http.ResponseWriter, req 
 			return
 		}
 	}
-	// Пока нет авторизации, айди юзера берётся из заголовка
-	userID, _ := strconv.Atoi(req.Header.Get("X-User-Id"))
+
+	auth, ok := getAuthInfo(req)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	userID := auth.UserID
 
 	r := &domain.Reservation{
 		UserID: userID,
@@ -96,7 +102,7 @@ func (handler *ReservationHandler) CreateReservation(w http.ResponseWriter, req 
 // @Description Supports pagination (limit/offset) and filtering by status.
 // @Tags reservations
 // @Produce json
-// @Param X-User-Id header int true "User ID for temporary authorization"
+// @Security ApiKeyAuth
 // @Param limit query int false "Max number of records to return (default 10, max 100)"
 // @Param offset query int false "Number of records to skip (default 0)"
 // @Param status query string false "Filter by status. Multiple statuses can be comma-separated. Example: planned,active"
@@ -107,8 +113,13 @@ func (handler *ReservationHandler) CreateReservation(w http.ResponseWriter, req 
 func (handler *ReservationHandler) GetMyReservations(w http.ResponseWriter, req *http.Request) {
 	query := req.URL.Query()
 
-	// Пока нет авторизации, айди юзера берётся из заголовка
-	userID, _ := strconv.Atoi(req.Header.Get("X-User-Id"))
+	auth, ok := getAuthInfo(req)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	userID := auth.UserID
 
 	limit := 0
 	if query.Has("limit") {
@@ -174,7 +185,7 @@ func (handler *ReservationHandler) GetMyReservations(w http.ResponseWriter, req 
 // @Description Allowed only within a 5-minute window before start until the planned end.
 // @Tags reservations
 // @Produce json
-// @Param X-User-Id header int true "User ID for temporary authorization"
+// @Security ApiKeyAuth
 // @Param id path int true "reservation id"
 // @Success 200 {object} ReservationActionResponse "Successfully confirmed"
 // @Failure 400 {string} string "Bad Request: Invalid reservation id, confirming too early or past date, invalid reservation status"
@@ -191,8 +202,13 @@ func (handler *ReservationHandler) Confirm(w http.ResponseWriter, req *http.Requ
 		return
 	}
 
-	// Пока нет авторизации, айди юзера берётся из заголовка
-	userID, _ := strconv.Atoi(req.Header.Get("X-User-Id"))
+	auth, ok := getAuthInfo(req)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	userID := auth.UserID
 
 	label, err := handler.reservationService.Confirm(req.Context(), ID, userID)
 	if err != nil {
@@ -212,7 +228,7 @@ func (handler *ReservationHandler) Confirm(w http.ResponseWriter, req *http.Requ
 // @Description Sets reservation status to 'completed'.
 // @Tags reservations
 // @Produce json
-// @Param X-User-Id header int true "User ID for temporary authorization"
+// @Security ApiKeyAuth
 // @Param id path int true "reservation id"
 // @Success 200 {object} ReservationActionResponse "Successfully checked-out"
 // @Failure 400 {string} string "Bad Request: Invalid reservation id, invalid reservation status"
@@ -228,8 +244,13 @@ func (handler *ReservationHandler) CheckOut(w http.ResponseWriter, req *http.Req
 		return
 	}
 
-	// Пока нет авторизации, айди юзера берётся из заголовка
-	userID, _ := strconv.Atoi(req.Header.Get("X-User-Id"))
+	auth, ok := getAuthInfo(req)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	userID := auth.UserID
 
 	label, err := handler.reservationService.CheckOut(req.Context(), ID, userID)
 	if err != nil {
@@ -243,21 +264,4 @@ func (handler *ReservationHandler) CheckOut(w http.ResponseWriter, req *http.Req
 		Message:   "Reservation ended successfully",
 		SpotLabel: label,
 	})
-}
-
-func mapInfoInUserRes(res domain.ReservationInfo) UserReservationHttp {
-	r := UserReservationHttp{
-		ID:           res.ID,
-		SpotID:       res.SpotID,
-		SpotLabel:    res.SpotLabel,
-		CarID:        res.CarID,
-		Status:       res.Status,
-		Type:         res.Type,
-		PlannedStart: res.PlannedStart,
-		PlannedEnd:   res.PlannedEnd,
-		ActualStart:  res.ActualStart,
-		ActualEnd:    res.ActualEnd,
-		CreatedAt:    res.CreatedAt,
-	}
-	return r
 }

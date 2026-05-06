@@ -15,6 +15,7 @@ func NewRouter(
 	authH *AuthHandler,
 ) http.Handler {
 	r := chi.NewRouter()
+	authMiddleware := NewAuthMiddleware(authH.authService)
 
 	r.Use(middleware.RequestID) // Каждому запросу добавляется айди
 
@@ -24,6 +25,7 @@ func NewRouter(
 	r.Get("/swagger/*", httpSwagger.WrapHandler)
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/business-centers/{bc_id}", func(r chi.Router) {
+			r.Use(authMiddleware)
 			r.Get("/spots", parkingH.GetSpots)
 			r.Get("/spots/{id}", parkingH.GetSpotById)
 			r.Route("/floors", func(r chi.Router) {
@@ -31,6 +33,7 @@ func NewRouter(
 			})
 		})
 		r.Route("/reservations", func(r chi.Router) {
+			r.Use(authMiddleware)
 			r.Post("/", reservationH.CreateReservation)
 			r.Get("/me", reservationH.GetMyReservations)
 			r.Route("/{id}", func(r chi.Router) {
@@ -39,6 +42,7 @@ func NewRouter(
 			})
 		})
 		r.Route("/users", func(r chi.Router) {
+			r.Use(authMiddleware)
 			r.Get("/me", userH.GetMe)
 		})
 		r.Route("/auth", func(r chi.Router) {

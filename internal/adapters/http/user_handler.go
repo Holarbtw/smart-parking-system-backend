@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"smart-parking-system/internal/core/ports"
-	"strconv"
 )
 
 type UserHandler struct {
@@ -18,15 +17,22 @@ func NewUserHandler(userService ports.UserService) *UserHandler {
 // @Summary Get current user profile
 // @Tags users
 // @Produce json
-// @Param X-User-Id header int true "User ID"
+// @Security ApiKeyAuth
 // @Success 200 {object} UserMeResponse
 // @Router /users/me [get]
-func (h *UserHandler) GetMe(w http.ResponseWriter, r *http.Request) {
-	userID, _ := strconv.Atoi(r.Header.Get("X-User-Id"))
+func (h *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
 
-	user, cars, err := h.service.GetMyProfile(r.Context(), userID)
+	auth, ok := getAuthInfo(req)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	userID := auth.UserID
+
+	user, cars, err := h.service.GetMyProfile(req.Context(), userID)
 	if err != nil {
-		handleDetailedError(w, r, err)
+		handleDetailedError(w, req, err)
 		return
 	}
 
