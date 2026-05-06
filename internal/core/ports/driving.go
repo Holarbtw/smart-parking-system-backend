@@ -21,3 +21,8 @@ type ReservationService interface {
 	Confirm(ctx context.Context, resID int, userID int) (string, error)
 	CheckOut(ctx context.Context, resID int, userID int) (string, error)
 }
+
+type AuthService interface {
+	Login(ctx context.Context, login, password string) (string, error)
+	ParseToken(tokenString string) (*domain.UserClaims, error)
+}

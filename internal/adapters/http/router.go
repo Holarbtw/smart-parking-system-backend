@@ -12,6 +12,7 @@ func NewRouter(
 	parkingH *ParkingHandler,
 	userH *UserHandler,
 	reservationH *ReservationHandler,
+	authH *AuthHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 
@@ -39,6 +40,9 @@ func NewRouter(
 		})
 		r.Route("/users", func(r chi.Router) {
 			r.Get("/me", userH.GetMe)
+		})
+		r.Route("/auth", func(r chi.Router) {
+			r.Post("/login", authH.Login)
 		})
 	})
 
