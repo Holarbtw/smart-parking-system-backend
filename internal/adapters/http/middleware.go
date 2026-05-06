@@ -1,8 +1,12 @@
 package http
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
+	"smart-parking-system/internal/core/ports"
+	"smart-parking-system/internal/domain"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5/middleware"
@@ -49,4 +53,31 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 			"size", wrapped.size,
 		)
 	})
+}
+
+func NewAuthMiddleware(authService ports.AuthService) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			authHeader := req.Header.Get("Authorization")
+			if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
+				http.Error(w, "invalid token or missing", http.StatusUnauthorized)
+				return
+			}
+
+			tokenString := strings.TrimPrefix(authHeader, "Bearer ")
+
+			claims, err := authService.ParseToken(tokenString)
+			if err != nil {
+				handleDetailedError(w, req, err)
+				return
+			}
+
+			newCtx := context.WithValue(req.Context(), authKey, domain.AuthContext{
+				UserID: claims.UserID,
+				Role:   claims.Role,
+			})
+
+			next.ServeHTTP(w, req.WithContext(newCtx))
+		})
+	}
 }
