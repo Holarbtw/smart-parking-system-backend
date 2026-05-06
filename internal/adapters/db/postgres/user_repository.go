@@ -12,16 +12,16 @@ import (
 )
 
 type userRow struct {
-	ID int `db:"id"`
-	FirstName   string `db:"first_name"`
-	LastName    string `db:"last_name"`
-	Login string `db:"login"`
-	PasswordHash string `db:"password_hash"`
-	PhoneNumber string `db:"phone_number"`
-	Email       string `db:"email"`
-	CenterID    int    `db:"center_id"`
-	Role domain.UserRole `db:"role"`
-	Category    string `db:"category"`
+	ID           int             `db:"id"`
+	FirstName    string          `db:"first_name"`
+	LastName     string          `db:"last_name"`
+	Login        string          `db:"login"`
+	PasswordHash string          `db:"password_hash"`
+	PhoneNumber  string          `db:"phone_number"`
+	Email        string          `db:"email"`
+	CenterID     int             `db:"center_id"`
+	Role         domain.UserRole `db:"role"`
+	Category     string          `db:"category"`
 }
 
 type UserRepository struct {
@@ -67,8 +67,8 @@ func (ur *UserRepository) GetByID(ctx context.Context, userID int) (*domain.User
 	return userData, nil
 }
 
-func (ur *UserRepository) GetByLogin(ctx context.Context, login string) (*domain.User, error){
-		query := `select 
+func (ur *UserRepository) GetByLogin(ctx context.Context, login string) (*domain.User, error) {
+	query := `select 
 							u.id,
 							u.first_name,
 							u.last_name,
@@ -92,16 +92,16 @@ func (ur *UserRepository) GetByLogin(ctx context.Context, login string) (*domain
 	}
 
 	userData := &domain.User{
-		ID:          user.ID,
-		FirstName:   user.FirstName,
-		LastName:    user.LastName,
-		Login: user.Login,
+		ID:           user.ID,
+		FirstName:    user.FirstName,
+		LastName:     user.LastName,
+		Login:        user.Login,
 		PasswordHash: user.PasswordHash,
-		PhoneNumber: user.PhoneNumber,
-		Email:       user.Email,
-		CenterID:    user.CenterID,
-		Role: user.Role,
-		Category:    domain.Category(user.Category),
+		PhoneNumber:  user.PhoneNumber,
+		Email:        user.Email,
+		CenterID:     user.CenterID,
+		Role:         user.Role,
+		Category:     domain.Category(user.Category),
 	}
 
 	return userData, nil

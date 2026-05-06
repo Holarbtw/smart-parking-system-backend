@@ -27,6 +27,10 @@ func handleDetailedError(w http.ResponseWriter, req *http.Request, err error) {
 		errors.Is(err, domain.ErrReservationNotStarted):
 		http.Error(w, err.Error(), http.StatusBadRequest)
 
+	// Ошибка 401 Unauthorized
+	case errors.Is(err, domain.ErrInvalidCredentials):
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+
 	// Ошибка 404 Not Found
 	case errors.Is(err, domain.ErrSpotNotFound),
 		errors.Is(err, domain.ErrFloorNotFound),

@@ -25,4 +25,6 @@ var (
 	ErrSpotOccupied                  = errors.New("this spot is still occupied")
 	ErrReservationNotFound           = errors.New("reservation not found")
 	ErrReservationNotStarted         = errors.New("this reservation hasn't started yet")
+	ErrInvalidCredentials            = errors.New("invalid login or password")
+	ErrInvalidToken                  = errors.New("invalid token")
 )
