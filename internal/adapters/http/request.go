@@ -10,11 +10,16 @@ type ReservationRequest struct {
 	CarID  int `json:"car_id"`
 
 	// Type of reservation: 'hold' (1 hour from now) or 'schedule' (specific interval)
-	Type domain.ReservationType `json:"reservation_type" enums:"hold,schedule"`
+	Type domain.ReservationType `json:"reservation_type" enums:"hold,schedule,drive_in"`
 
 	// Start time. Needed for 'schedule', ignored for 'hold'
 	StartTime *time.Time `json:"start_time,omitempty" example:"2025-06-01T10:00:00Z"`
 
 	// End time. Needed for 'schedule', ignored for 'hold'
 	EndTime *time.Time `json:"end_time,omitempty" example:"2025-06-01T12:00:00Z"`
+}
+
+type LoginRequest struct {
+	Login    string `json:"login"`
+	Password string `json:"password"`
 }

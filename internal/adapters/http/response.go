@@ -79,3 +79,7 @@ type ReservationActionResponse struct {
 	SpotLabel string `json:"spot_label"`
 	Message   string `json:"message"`
 }
+
+type LoginResponse struct {
+	Token string `json:"token"`
+}
