@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"smart-parking-system/internal/core/ports"
 	"smart-parking-system/internal/domain"
 	"time"
@@ -16,17 +17,20 @@ type ReservationService struct {
 	reservationRepository ports.ReservationRepository
 	spotRepository        ports.SpotRepository
 	userRepository        ports.UserRepository
+	carRepository         ports.CarRepository
 }
 
 func NewReservationService(resRepo ports.ReservationRepository,
 	spotRepo ports.SpotRepository,
 	userRepo ports.UserRepository,
+	carRepo ports.CarRepository,
 	txManager ports.TxManager) *ReservationService {
 	return &ReservationService{
 		txManager:             txManager,
 		reservationRepository: resRepo,
 		spotRepository:        spotRepo,
 		userRepository:        userRepo,
+		carRepository:         carRepo,
 	}
 }
 
@@ -39,6 +43,12 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 		Type:   res.Type,
 	}
 	now := time.Now()
+
+	cars, err := rs.carRepository.GetByUserID(ctx, res.UserID)
+	ok := rs.checkCarOwnership(cars, res.CarID)
+	if !ok {
+		return 0, domain.ErrCarNotOwnedByUser
+	}
 
 	switch res.Type {
 	case domain.ResTypeHold:
@@ -222,4 +232,10 @@ func (rs *ReservationService) CheckOut(ctx context.Context, resID, userID int) (
 	})
 
 	return spotLabel, err
+}
+
+func (rs *ReservationService) checkCarOwnership(userCars []domain.Car, targetID int) bool {
+	return slices.ContainsFunc(userCars, func(c domain.Car) bool {
+		return c.ID == targetID
+	})
 }

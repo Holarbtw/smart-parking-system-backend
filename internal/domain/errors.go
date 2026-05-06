@@ -27,4 +27,5 @@ var (
 	ErrReservationNotStarted         = errors.New("this reservation hasn't started yet")
 	ErrInvalidCredentials            = errors.New("invalid login or password")
 	ErrInvalidToken                  = errors.New("invalid token")
+	ErrCarNotOwnedByUser             = errors.New("this car does not belong to the user")
 )
