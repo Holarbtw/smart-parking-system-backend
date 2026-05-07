@@ -37,6 +37,12 @@ definitions:
       plate_number:
         type: string
     type: object
+  http.ErrorResponse:
+    properties:
+      error:
+        example: invalid reservation id format
+        type: string
+    type: object
   http.FloorPlanHttp:
     properties:
       floor:
@@ -127,6 +133,11 @@ definitions:
       planned_end:
         type: string
     type: object
+  http.UpdateReservationRequest:
+    properties:
+      status:
+        $ref: '#/definitions/domain.ReservationStatus'
+    type: object
   http.UserHttp:
     properties:
       category:
@@ -208,15 +219,15 @@ paths:
         "400":
           description: Invalid input or missing fields
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "401":
           description: Invalid login or password
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Login user
       tags:
       - auth
@@ -243,15 +254,15 @@ paths:
         "400":
           description: Invalid business center id or floor format
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "404":
           description: Floor not found
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - ApiKeyAuth: []
       summary: Returns floor plan with all spots
@@ -277,15 +288,15 @@ paths:
         "400":
           description: Invalid business center id format
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "404":
           description: Business center not found
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - ApiKeyAuth: []
       summary: Returns all parking spots
@@ -314,15 +325,15 @@ paths:
         "400":
           description: Invalid business center id or spot id format
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "404":
           description: Parking spot not found
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - ApiKeyAuth: []
       summary: Returns parking spot by id
@@ -356,107 +367,80 @@ paths:
         "400":
           description: 'Bad Request: Invalid type, interval too small, or past date'
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "403":
           description: 'Forbidden: Permission denied (different BC or category mismatch)'
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "409":
           description: 'Conflict: Spot is occupied or user has overlapping reservations'
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "429":
           description: 'Too Many Requests: Daily parking limit exceeded (3 per day)'
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - ApiKeyAuth: []
       summary: Create a reservation or check-in directly
       tags:
       - reservations
-  /reservations/{id}/check-out:
-    post:
-      description: Sets reservation status to 'completed'.
-      parameters:
-      - description: reservation id
-        in: path
-        name: id
-        required: true
-        type: integer
-      produces:
+  /reservations/{id}:
+    patch:
+      consumes:
       - application/json
-      responses:
-        "200":
-          description: Successfully checked-out
-          schema:
-            $ref: '#/definitions/http.ReservationActionResponse'
-        "400":
-          description: 'Bad Request: Invalid reservation id, invalid reservation status'
-          schema:
-            type: string
-        "403":
-          description: 'Forbidden: Permission belongs to another user'
-          schema:
-            type: string
-        "404":
-          description: 'Not Found: Reservation not found'
-          schema:
-            type: string
-        "500":
-          description: Internal server error
-          schema:
-            type: string
-      security:
-      - ApiKeyAuth: []
-      summary: Check-out
-      tags:
-      - reservations
-  /reservations/{id}/confirm:
-    post:
       description: |-
-        Confirms a planned reservation and sets it to 'active' status.
-        Allowed only within a 5-minute window before start until the planned end.
+        Manages the status of a reservation. Behavior depends on the `status`:
+        - `active`: confirms user's reservation (check-in).
+        - `completed`: sets status to completed, if reservation is active (check-out).
+        - `cancelled`: cancels a planned reservation.
       parameters:
       - description: reservation id
         in: path
         name: id
         required: true
         type: integer
+      - description: New reservation status
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/http.UpdateReservationRequest'
       produces:
       - application/json
       responses:
         "200":
-          description: Successfully confirmed
+          description: Successfully confirmed, cancelled, or completed reservation
           schema:
             $ref: '#/definitions/http.ReservationActionResponse'
         "400":
           description: 'Bad Request: Invalid reservation id, confirming too early
             or past date, invalid reservation status'
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "403":
           description: 'Forbidden: Permission belongs to another user'
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "404":
           description: 'Not Found: Reservation not found'
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "409":
-          description: 'Conflict: Spot is occupied by someone else'
+          description: 'Conflict: Reservation status changed before request'
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - ApiKeyAuth: []
-      summary: Confirm reservation
+      summary: Confirm, cancel reservation, or check-out
       tags:
       - reservations
   /reservations/me:
@@ -490,11 +474,11 @@ paths:
         "400":
           description: Invalid query parameters (limit or offset is not a number)
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - ApiKeyAuth: []
       summary: Get my reservations

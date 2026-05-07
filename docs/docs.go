@@ -49,19 +49,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid input or missing fields",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Invalid login or password",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     }
                 }
@@ -107,19 +107,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid business center id or floor format",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Floor not found",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     }
                 }
@@ -161,19 +161,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid business center id format",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Business center not found",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     }
                 }
@@ -219,19 +219,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid business center id or spot id format",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Parking spot not found",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     }
                 }
@@ -279,31 +279,31 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request: Invalid type, interval too small, or past date",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "Forbidden: Permission denied (different BC or category mismatch)",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "Conflict: Spot is occupied or user has overlapping reservations",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "429": {
                         "description": "Too Many Requests: Daily parking limit exceeded (3 per day)",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     }
                 }
@@ -357,33 +357,36 @@ const docTemplate = `{
                     "400": {
                         "description": "Invalid query parameters (limit or offset is not a number)",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     }
                 }
             }
         },
-        "/reservations/{id}/check-out": {
-            "post": {
+        "/reservations/{id}": {
+            "patch": {
                 "security": [
                     {
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Sets reservation status to 'completed'.",
+                "description": "Manages the status of a reservation. Behavior depends on the ` + "`" + `status` + "`" + `:\n- ` + "`" + `active` + "`" + `: confirms user's reservation (check-in).\n- ` + "`" + `completed` + "`" + `: sets status to completed, if reservation is active (check-out).\n- ` + "`" + `cancelled` + "`" + `: cancels a planned reservation.",
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "reservations"
                 ],
-                "summary": "Check-out",
+                "summary": "Confirm, cancel reservation, or check-out",
                 "parameters": [
                     {
                         "type": "integer",
@@ -391,69 +394,20 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "New reservation status",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/http.UpdateReservationRequest"
+                        }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Successfully checked-out",
-                        "schema": {
-                            "$ref": "#/definitions/http.ReservationActionResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request: Invalid reservation id, invalid reservation status",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden: Permission belongs to another user",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found: Reservation not found",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/reservations/{id}/confirm": {
-            "post": {
-                "security": [
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Confirms a planned reservation and sets it to 'active' status.\nAllowed only within a 5-minute window before start until the planned end.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "reservations"
-                ],
-                "summary": "Confirm reservation",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "reservation id",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Successfully confirmed",
+                        "description": "Successfully confirmed, cancelled, or completed reservation",
                         "schema": {
                             "$ref": "#/definitions/http.ReservationActionResponse"
                         }
@@ -461,31 +415,31 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request: Invalid reservation id, confirming too early or past date, invalid reservation status",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "Forbidden: Permission belongs to another user",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Not Found: Reservation not found",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "409": {
-                        "description": "Conflict: Spot is occupied by someone else",
+                        "description": "Conflict: Reservation status changed before request",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/http.ErrorResponse"
                         }
                     }
                 }
@@ -564,6 +518,15 @@ const docTemplate = `{
                 },
                 "plate_number": {
                     "type": "string"
+                }
+            }
+        },
+        "http.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "invalid reservation id format"
                 }
             }
         },
@@ -700,6 +663,14 @@ const docTemplate = `{
             "properties": {
                 "planned_end": {
                     "type": "string"
+                }
+            }
+        },
+        "http.UpdateReservationRequest": {
+            "type": "object",
+            "properties": {
+                "status": {
+                    "$ref": "#/definitions/domain.ReservationStatus"
                 }
             }
         },
