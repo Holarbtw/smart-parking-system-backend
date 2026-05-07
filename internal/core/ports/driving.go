@@ -20,6 +20,7 @@ type ReservationService interface {
 	GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error)
 	Confirm(ctx context.Context, resID int, userID int) (string, error)
 	CheckOut(ctx context.Context, resID int, userID int) (string, error)
+	Cancel(ctx context.Context, resID, userID int) error
 }
 
 type AuthService interface {

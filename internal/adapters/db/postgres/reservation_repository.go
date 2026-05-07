@@ -226,23 +226,35 @@ func (rr *ReservationRepository) GetByID(ctx context.Context, ID int) (*domain.R
 	return &res, nil
 }
 
-func (rr *ReservationRepository) ConfirmReservation(ctx context.Context, ID int, start *time.Time) error {
+func (rr *ReservationRepository) ConfirmReservation(ctx context.Context, resID, userID int, start *time.Time) error {
 	query := `update reservations
 					set status = 'active',
 						actual_start = $2
-					where id = $1`
+					where id = $1 and status = 'planned' and user_id = $3`
 
 	var exec sqlx.ExtContext = rr.db
 	if tx := getTx(ctx); tx != nil {
 		exec = tx
 	}
 
-	_, err := exec.ExecContext(ctx, query, ID, start)
+	result, err := exec.ExecContext(ctx, query, resID, start, userID)
 
 	if err != nil {
 		slog.Error("unexpected error", "err", err)
 		return err
 	}
+
+	rowsAffected, err := result.RowsAffected()
+
+	if err != nil {
+		slog.Error("unexpected error", "err", err)
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return domain.ErrStateConflict
+	}
+
 	return nil
 }
 
@@ -270,22 +282,61 @@ func (rr *ReservationRepository) IsSpotOccupied(ctx context.Context, ID int) (bo
 	return count > 0, nil
 }
 
-func (rr *ReservationRepository) CheckOut(ctx context.Context, ID int, end *time.Time) error {
+func (rr *ReservationRepository) CheckOut(ctx context.Context, resID, userID int, end *time.Time) error {
 	query := `update reservations
 					set status = 'completed',
 						actual_end = $2
-					where id = $1`
+					where id = $1 and status = 'active' and user_id = $3`
 
 	var exec sqlx.ExtContext = rr.db
 	if tx := getTx(ctx); tx != nil {
 		exec = tx
 	}
 
-	_, err := exec.ExecContext(ctx, query, ID, end)
-
+	result, err := exec.ExecContext(ctx, query, resID, end, userID)
 	if err != nil {
 		slog.Error("unexpected error", "err", err)
 		return err
 	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		slog.Error("unexpected error", "err", err)
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return domain.ErrStateConflict
+	}
+
+	return nil
+}
+
+func (rr *ReservationRepository) Cancel(ctx context.Context, resID, userID int) error {
+	query := `update reservations
+					set status = 'cancelled'
+					where id = $1 and status = 'planned' and user_id = $2`
+
+	var exec sqlx.ExtContext = rr.db
+	if tx := getTx(ctx); tx != nil {
+		exec = tx
+	}
+
+	result, err := exec.ExecContext(ctx, query, resID, userID)
+	if err != nil {
+		slog.Error("unexpected error", "err", err)
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		slog.Error("unexpected error", "err", err)
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return domain.ErrStateConflict
+	}
+
 	return nil
 }

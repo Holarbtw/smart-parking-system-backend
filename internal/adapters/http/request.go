@@ -23,3 +23,16 @@ type LoginRequest struct {
 	Login    string `json:"login"`
 	Password string `json:"password"`
 }
+
+type UpdateReservationRequest struct {
+	Status domain.ReservationStatus `json:"status"`
+}
+
+func (r *UpdateReservationRequest) Validate() error {
+	switch r.Status {
+	case "active", "completed", "cancelled":
+		return nil
+	default:
+		return domain.ErrInvalidReservationStatus
+	}
+}

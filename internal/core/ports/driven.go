@@ -28,9 +28,10 @@ type ReservationRepository interface {
 	Create(ctx context.Context, res *domain.Reservation) (int, error)
 	GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error)
 	GetByID(ctx context.Context, ID int) (*domain.ReservationInfo, error)
-	ConfirmReservation(ctx context.Context, ID int, start *time.Time) error
+	ConfirmReservation(ctx context.Context, resID, userID int, start *time.Time) error
 	IsSpotOccupied(ctx context.Context, ID int) (bool, error)
-	CheckOut(ctx context.Context, ID int, end *time.Time) error
+	CheckOut(ctx context.Context, resID, userID int, end *time.Time) error
+	Cancel(ctx context.Context, resID, userID int) error
 }
 
 type TxManager interface {

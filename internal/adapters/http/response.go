@@ -5,6 +5,14 @@ import (
 	"time"
 )
 
+type ReservationMessage string
+
+var (
+	MessageConfirmed ReservationMessage = "Reservation confirmed"
+	MessageCompleted ReservationMessage = "Reservation ended successfully"
+	MessageCancelled ReservationMessage = "Reservation cancelled"
+)
+
 type ParkingSpotHttp struct {
 	ID               int    `json:"spot_id"`
 	CenterId         int    `json:"center_id"`
@@ -76,10 +84,14 @@ type createReservation struct {
 }
 
 type ReservationActionResponse struct {
-	SpotLabel string `json:"spot_label"`
-	Message   string `json:"message"`
+	SpotLabel string             `json:"spot_label,omitempty"`
+	Message   ReservationMessage `json:"message"`
 }
 
 type LoginResponse struct {
 	Token string `json:"token"`
+}
+
+type ErrorResponse struct {
+	Error string `json:"error" example:"invalid reservation id format"`
 }

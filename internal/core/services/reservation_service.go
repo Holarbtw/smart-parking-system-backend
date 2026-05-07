@@ -196,7 +196,7 @@ func (rs *ReservationService) Confirm(ctx context.Context, resID, userID int) (s
 			return domain.ErrSpotOccupied
 		}
 
-		return rs.reservationRepository.ConfirmReservation(ctx, resID, &now)
+		return rs.reservationRepository.ConfirmReservation(ctx, resID, userID, &now)
 	})
 
 	return spotLabel, err
@@ -228,7 +228,7 @@ func (rs *ReservationService) CheckOut(ctx context.Context, resID, userID int) (
 
 		now := time.Now().UTC()
 
-		return rs.reservationRepository.CheckOut(ctx, resID, &now)
+		return rs.reservationRepository.CheckOut(ctx, resID, userID, &now)
 	})
 
 	return spotLabel, err
@@ -237,5 +237,29 @@ func (rs *ReservationService) CheckOut(ctx context.Context, resID, userID int) (
 func (rs *ReservationService) checkCarOwnership(userCars []domain.Car, targetID int) bool {
 	return slices.ContainsFunc(userCars, func(c domain.Car) bool {
 		return c.ID == targetID
+	})
+}
+
+func (rs *ReservationService) Cancel(ctx context.Context, resID, userID int) error {
+	return rs.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
+		reservation, err := rs.reservationRepository.GetByID(ctx, resID)
+
+		if err != nil {
+			return err
+		}
+
+		if reservation.UserID != userID {
+			slog.Warn("unauthorized cancel attempt",
+				"reservation_id", resID,
+				"request_user_id", userID,
+				"actual_owner_id", reservation.UserID)
+			return domain.ErrReservationOwnerMismatch
+		}
+
+		if reservation.Status != domain.ResStatusPlanned {
+			return domain.ErrInvalidResType
+		}
+
+		return rs.reservationRepository.Cancel(ctx, resID, userID)
 	})
 }
