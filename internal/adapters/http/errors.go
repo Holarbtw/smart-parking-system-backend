@@ -1,6 +1,7 @@
 package http
 
 import (
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -8,6 +9,12 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 )
+
+func errorJSON(w http.ResponseWriter, message string, status int) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(ErrorResponse{Error: message})
+}
 
 func handleDetailedError(w http.ResponseWriter, req *http.Request, err error) {
 	if err == nil {
@@ -25,36 +32,37 @@ func handleDetailedError(w http.ResponseWriter, req *http.Request, err error) {
 		errors.Is(err, domain.ErrReservationExpired),
 		errors.Is(err, domain.ErrInvalidReservationStatus),
 		errors.Is(err, domain.ErrReservationNotStarted):
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		errorJSON(w, err.Error(), http.StatusBadRequest)
 
 	// Ошибка 401 Unauthorized
 	case errors.Is(err, domain.ErrInvalidCredentials),
 		errors.Is(err, domain.ErrInvalidToken):
-		http.Error(w, err.Error(), http.StatusUnauthorized)
+		errorJSON(w, err.Error(), http.StatusUnauthorized)
 
 	// Ошибка 404 Not Found
 	case errors.Is(err, domain.ErrSpotNotFound),
 		errors.Is(err, domain.ErrFloorNotFound),
 		errors.Is(err, domain.ErrUserNotFound),
 		errors.Is(err, domain.ErrReservationNotFound):
-		http.Error(w, err.Error(), http.StatusNotFound)
+		errorJSON(w, err.Error(), http.StatusNotFound)
 
 	// Ошибка 403 Forbidden
 	case errors.Is(err, domain.ErrNoAccessToSpot),
 		errors.Is(err, domain.ErrUserFromDifferentCenter),
 		errors.Is(err, domain.ErrReservationOwnerMismatch),
 		errors.Is(err, domain.ErrCarNotOwnedByUser):
-		http.Error(w, err.Error(), http.StatusForbidden)
+		errorJSON(w, err.Error(), http.StatusForbidden)
 
 	// Ошибка 409 Conflict
 	case errors.Is(err, domain.ErrSpotIsAlreadyBooked),
 		errors.Is(err, domain.ErrUserHasOverlappingReservation),
-		errors.Is(err, domain.ErrSpotOccupied):
-		http.Error(w, err.Error(), http.StatusConflict)
+		errors.Is(err, domain.ErrSpotOccupied),
+		errors.Is(err, domain.ErrStateConflict):
+		errorJSON(w, err.Error(), http.StatusConflict)
 
 	// Ошибка 500
 	default:
 		slog.Error("unexpected error", "err", err, "req_id", middleware.GetReqID(req.Context()))
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		errorJSON(w, "internal server error", http.StatusInternalServerError)
 	}
 }

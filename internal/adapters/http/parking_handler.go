@@ -25,15 +25,15 @@ func NewParkingHandler(service ports.ParkingService) *ParkingHandler {
 // @Security ApiKeyAuth
 // @Param bc_id path int true "business center id"
 // @Success 200 {array} ParkingSpotHttp "List of spots"
-// @Failure 400 {string} string "Invalid business center id format"
-// @Failure 404 {string} string "Business center not found"
-// @Failure 500 {string} string "Internal server error"
+// @Failure 400 {object} ErrorResponse "Invalid business center id format"
+// @Failure 404 {object} ErrorResponse "Business center not found"
+// @Failure 500 {object} ErrorResponse "Internal server error"
 // @Router /business-centers/{bc_id}/spots [get]
 func (handler *ParkingHandler) GetSpots(w http.ResponseWriter, req *http.Request) {
 	bcStr := chi.URLParam(req, "bc_id")
 	bcID, err := strconv.Atoi(bcStr)
 	if err != nil {
-		http.Error(w, "invalid business center id format", http.StatusBadRequest)
+		errorJSON(w, "invalid business center id format", http.StatusBadRequest)
 		return
 	}
 	data, err := handler.service.GetSpots(req.Context(), bcID)
@@ -48,7 +48,7 @@ func (handler *ParkingHandler) GetSpots(w http.ResponseWriter, req *http.Request
 
 	auth, ok := getAuthInfo(req)
 	if !ok {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		errorJSON(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
@@ -70,15 +70,15 @@ func (handler *ParkingHandler) GetSpots(w http.ResponseWriter, req *http.Request
 // @Param bc_id path int true "business center id"
 // @Param id path int true "parking spot id"
 // @Success 200 {object} ParkingSpotHttp "Parking spot"
-// @Failure 400 {string} string "Invalid business center id or spot id format"
-// @Failure 404 {string} string "Parking spot not found"
-// @Failure 500 {string} string "Internal server error"
+// @Failure 400 {object} ErrorResponse "Invalid business center id or spot id format"
+// @Failure 404 {object} ErrorResponse "Parking spot not found"
+// @Failure 500 {object} ErrorResponse "Internal server error"
 // @Router /business-centers/{bc_id}/spots/{id} [get]
 func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Request) {
 	bcStr := chi.URLParam(req, "bc_id")
 	bcID, err := strconv.Atoi(bcStr)
 	if err != nil {
-		http.Error(w, "invalid business center id format", http.StatusNotFound)
+		errorJSON(w, "invalid business center id format", http.StatusNotFound)
 		return
 	}
 
@@ -86,7 +86,7 @@ func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Requ
 
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "invalid id format", http.StatusBadRequest)
+		errorJSON(w, "invalid id format", http.StatusBadRequest)
 		return
 	}
 
@@ -99,7 +99,7 @@ func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Requ
 
 	auth, ok := getAuthInfo(req)
 	if !ok {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		errorJSON(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
@@ -118,15 +118,15 @@ func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Requ
 // @Param bc_id path int true "business center id"
 // @Param floor path int true "floor level"
 // @Success 200 {object} FloorPlanHttp "Floor plan"
-// @Failure 400 {string} string "Invalid business center id or floor format"
-// @Failure 404 {string} string "Floor not found"
-// @Failure 500 {string} string "Internal server error"
+// @Failure 400 {object} ErrorResponse "Invalid business center id or floor format"
+// @Failure 404 {object} ErrorResponse "Floor not found"
+// @Failure 500 {object} ErrorResponse "Internal server error"
 // @Router /business-centers/{bc_id}/floors/{floor} [get]
 func (handler *ParkingHandler) GetFloorPlan(w http.ResponseWriter, req *http.Request) {
 	bcStr := chi.URLParam(req, "bc_id")
 	bcID, err := strconv.Atoi(bcStr)
 	if err != nil {
-		http.Error(w, "invalid business center id format", http.StatusNotFound)
+		errorJSON(w, "invalid business center id format", http.StatusNotFound)
 		return
 	}
 
@@ -134,7 +134,7 @@ func (handler *ParkingHandler) GetFloorPlan(w http.ResponseWriter, req *http.Req
 
 	floorLevel, err := strconv.Atoi(floorStr)
 	if err != nil {
-		http.Error(w, "invalid floor format", http.StatusBadRequest)
+		errorJSON(w, "invalid floor format", http.StatusBadRequest)
 		return
 	}
 
@@ -152,7 +152,7 @@ func (handler *ParkingHandler) GetFloorPlan(w http.ResponseWriter, req *http.Req
 
 	auth, ok := getAuthInfo(req)
 	if !ok {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		errorJSON(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 

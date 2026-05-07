@@ -28,13 +28,13 @@ func NewAuthHandler(authService ports.AuthService) *AuthHandler {
 // @Produce json
 // @Param input body LoginRequest true "Login credentials"
 // @Success 200 {object} LoginResponse "Successfully authenticated"
-// @Failure 400 {string} string "Invalid input or missing fields"
-// @Failure 401 {string} string "Invalid login or password"
-// @Failure 500 {string} string "Internal server error"
+// @Failure 400 {object} ErrorResponse"Invalid input or missing fields"
+// @Failure 401 {object} ErrorResponse"Invalid login or password"
+// @Failure 500 {object} ErrorResponse"Internal server error"
 // @Router /auth/login [post]
 func (handler *AuthHandler) Login(w http.ResponseWriter, req *http.Request) {
 	if !strings.HasPrefix(req.Header.Get("Content-Type"), "application/json") {
-		http.Error(w, "invalid content type", http.StatusBadRequest)
+		errorJSON(w, "invalid content type", http.StatusBadRequest)
 		return
 	}
 	defer req.Body.Close()
@@ -42,11 +42,11 @@ func (handler *AuthHandler) Login(w http.ResponseWriter, req *http.Request) {
 	var loginRequest LoginRequest
 	err := json.NewDecoder(req.Body).Decode(&loginRequest)
 	if err != nil {
-		http.Error(w, "malformed json", http.StatusBadRequest)
+		errorJSON(w, "malformed json", http.StatusBadRequest)
 		return
 	}
 	if loginRequest.Login == "" || loginRequest.Password == "" {
-		http.Error(w, "login or password cannot be null", http.StatusBadRequest)
+		errorJSON(w, "login or password cannot be null", http.StatusBadRequest)
 		return
 	}
 

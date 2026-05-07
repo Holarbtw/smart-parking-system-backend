@@ -24,7 +24,7 @@ func (h *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
 
 	auth, ok := getAuthInfo(req)
 	if !ok {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		errorJSON(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
