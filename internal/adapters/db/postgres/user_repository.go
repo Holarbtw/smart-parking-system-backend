@@ -37,11 +37,15 @@ func NewUserRepository(db *sqlx.DB) *UserRepository {
 
 func (ur *UserRepository) GetByID(ctx context.Context, userID int) (*domain.User, error) {
 	query := `select 
+						u.id,
 						u.first_name,
 						u.last_name,
+						u.login,
+						u.password_hash,
 						u.phone_number,
 						u.email,
 						u.center_id,
+						u.role,
 						u.category
 					from users u
 					where u.id = $1`
@@ -56,13 +60,16 @@ func (ur *UserRepository) GetByID(ctx context.Context, userID int) (*domain.User
 	}
 
 	userData := &domain.User{
-		ID:          userID,
-		FirstName:   user.FirstName,
-		LastName:    user.LastName,
-		PhoneNumber: user.PhoneNumber,
-		Email:       user.Email,
-		CenterID:    user.CenterID,
-		Category:    domain.Category(user.Category),
+		ID:           user.ID,
+		FirstName:    user.FirstName,
+		LastName:     user.LastName,
+		Login:        user.Login,
+		PasswordHash: user.PasswordHash,
+		PhoneNumber:  user.PhoneNumber,
+		Email:        user.Email,
+		CenterID:     user.CenterID,
+		Role:         user.Role,
+		Category:     domain.Category(user.Category),
 	}
 
 	return userData, nil

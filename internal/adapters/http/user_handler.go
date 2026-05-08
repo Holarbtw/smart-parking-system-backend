@@ -39,10 +39,12 @@ func (h *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
 	resp := UserMeResponse{
 		User: UserHttp{
 			ID:          user.ID,
+			Login: user.Login,
 			FirstName:   user.FirstName,
 			LastName:    user.LastName,
 			Email:       user.Email,
 			PhoneNumber: user.PhoneNumber,
+			Role: user.Role,
 			CenterID:    user.CenterID,
 			Category:    string(user.Category),
 		},

@@ -37,6 +37,8 @@ type UserMeResponse struct {
 
 type UserHttp struct {
 	ID          int    `json:"user_id"`
+	Login string `json:"login"`
+	Role domain.UserRole `json:"role"`
 	FirstName   string `json:"first_name"`
 	LastName    string `json:"last_name"`
 	Email       string `json:"email,omitempty"`
