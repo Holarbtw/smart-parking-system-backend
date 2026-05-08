@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 
 	"smart-parking-system/internal/domain"
 
@@ -51,7 +52,7 @@ func (ur *UserRepository) GetByID(ctx context.Context, userID int) (*domain.User
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, domain.ErrUserNotFound
 		}
-		return nil, err
+		return nil, fmt.Errorf("repository.user.GetByID: %w", err)
 	}
 
 	userData := &domain.User{
@@ -88,7 +89,7 @@ func (ur *UserRepository) GetByLogin(ctx context.Context, login string) (*domain
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, domain.ErrUserNotFound
 		}
-		return nil, err
+		return nil, fmt.Errorf("repository.user.GetByLogin: %w", err)
 	}
 
 	userData := &domain.User{

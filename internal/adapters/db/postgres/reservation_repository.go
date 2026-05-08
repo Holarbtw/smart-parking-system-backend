@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 
 	"log/slog"
 	"smart-parking-system/internal/domain"
@@ -62,8 +63,7 @@ func (sp *ReservationRepository) Create(ctx context.Context, res *domain.Reserva
 	tx, err := sp.db.BeginTxx(ctx, nil)
 	defer tx.Rollback()
 	if err != nil {
-		slog.Error("error during transaction", "err", err.Error())
-		return 0, err
+		return 0, fmt.Errorf("repository.reservation.Create: %w", err)
 	}
 
 	// Блокируем выбранное парковочное место, чтобы с ним работал только один пользователь
@@ -77,13 +77,13 @@ func (sp *ReservationRepository) Create(ctx context.Context, res *domain.Reserva
 		if errors.Is(err, sql.ErrNoRows) {
 			return 0, domain.ErrSpotNotFound
 		}
-		return 0, err
+		return 0, fmt.Errorf("repository.reservation.Create: %w", err)
 	}
 
 	var count int
 	err = tx.GetContext(ctx, &count, query, res.SpotID, res.PlannedStart, res.PlannedEnd)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("repository.reservation.Create: %w", err)
 	}
 
 	if count > 0 {
@@ -107,8 +107,7 @@ func (sp *ReservationRepository) Create(ctx context.Context, res *domain.Reserva
 		res.PlannedEnd,
 		res.ActualStart).Scan(&id)
 	if err != nil {
-		slog.Error("insertion in DB error", "err", err)
-		return 0, err
+		return 0, fmt.Errorf("repository.reservation.Create: %w", err)
 	}
 	return id, tx.Commit()
 }
@@ -124,7 +123,7 @@ func (rr *ReservationRepository) CountDaily(ctx context.Context, userID int, sta
 	var dailyBookings int
 	err := rr.db.GetContext(ctx, &dailyBookings, dailyLimitQuery, userID, start, end)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("repository.reservation.CountDaily: %w", err)
 	}
 	return dailyBookings, nil
 }
@@ -137,7 +136,7 @@ func (rr *ReservationRepository) HasOverlapping(ctx context.Context, userID int,
 	var userReservations int
 	err := rr.db.GetContext(ctx, &userReservations, overlappingQuery, userID, start, end)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("repository.reservation.HasOverlapping: %w", err)
 	}
 	return userReservations, nil
 }
@@ -166,8 +165,7 @@ func (rr *ReservationRepository) GetByFilter(ctx context.Context, filter domain.
 
 	query, args, err := sqlx.In(query, args...)
 	if err != nil {
-		slog.Error("unexpected error", "err", err)
-		return nil, err
+		return nil, fmt.Errorf("repository.reservation.GetByFilter: %w", err)
 	}
 
 	query += " order by created_at desc limit ? offset ?"
@@ -178,8 +176,7 @@ func (rr *ReservationRepository) GetByFilter(ctx context.Context, filter domain.
 	var rows []resInfoRow
 	err = rr.db.SelectContext(ctx, &rows, query, args...)
 	if err != nil {
-		slog.Error("unexpected error", "err", err)
-		return nil, err
+		return nil, fmt.Errorf("repository.reservation.GetByFilter: %w", err)
 	}
 
 	res := make([]domain.ReservationInfo, len(rows))
@@ -217,8 +214,7 @@ func (rr *ReservationRepository) GetByID(ctx context.Context, ID int) (*domain.R
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, domain.ErrReservationNotFound
 		}
-		slog.Error("unexpected error", "err", err)
-		return nil, err
+		return nil, fmt.Errorf("repository.reservation.GetByID: %w", err)
 	}
 
 	res := mapRowToReservationInfo(row)
@@ -240,15 +236,13 @@ func (rr *ReservationRepository) ConfirmReservation(ctx context.Context, resID, 
 	result, err := exec.ExecContext(ctx, query, resID, start, userID)
 
 	if err != nil {
-		slog.Error("unexpected error", "err", err)
-		return err
+		return fmt.Errorf("repository.reservation.ConfirmReservation: %w", err)
 	}
 
 	rowsAffected, err := result.RowsAffected()
 
 	if err != nil {
-		slog.Error("unexpected error", "err", err)
-		return err
+		return fmt.Errorf("repository.reservation.ConfirmReservation: %w", err)
 	}
 
 	if rowsAffected == 0 {
@@ -275,8 +269,7 @@ func (rr *ReservationRepository) IsSpotOccupied(ctx context.Context, ID int) (bo
 	err := sqlx.GetContext(ctx, executor, &count, query, ID)
 
 	if err != nil {
-		slog.Error("db error", "err", err)
-		return false, err
+		return false, fmt.Errorf("repository.reservation.IsSpotOccupied: %w", err)
 	}
 
 	return count > 0, nil
@@ -295,14 +288,12 @@ func (rr *ReservationRepository) CheckOut(ctx context.Context, resID, userID int
 
 	result, err := exec.ExecContext(ctx, query, resID, end, userID)
 	if err != nil {
-		slog.Error("unexpected error", "err", err)
-		return err
+		return fmt.Errorf("repository.reservation.CheckOut: %w", err)
 	}
 
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
-		slog.Error("unexpected error", "err", err)
-		return err
+		return fmt.Errorf("repository.reservation.CheckOut: %w", err)
 	}
 
 	if rowsAffected == 0 {
@@ -324,14 +315,12 @@ func (rr *ReservationRepository) Cancel(ctx context.Context, resID, userID int) 
 
 	result, err := exec.ExecContext(ctx, query, resID, userID)
 	if err != nil {
-		slog.Error("unexpected error", "err", err)
-		return err
+		return fmt.Errorf("repository.reservation.Cancel: %w", err)
 	}
 
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
-		slog.Error("unexpected error", "err", err)
-		return err
+		return fmt.Errorf("repository.reservation.Cancel: %w", err)
 	}
 
 	if rowsAffected == 0 {

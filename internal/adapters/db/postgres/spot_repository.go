@@ -4,12 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 
-	"log/slog"
 	"smart-parking-system/internal/domain"
 	"time"
 
-	"github.com/go-chi/chi/v5/middleware"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 )
@@ -95,20 +94,15 @@ left join cars c on res.car_id = c.id
 where f.center_id = $1`
 
 	rows := []spotRow{}
-	requestID := middleware.GetReqID(ctx)
 
 	err := sp.db.SelectContext(ctx, &rows, query, centerID)
 
 	if err != nil {
-		slog.Error("failed to fetch spots from db",
-			"request_id", requestID,
-			"err", err,
-		)
-		return nil, err
-	} else {
-		if len(rows) == 0 {
-			return nil, domain.ErrNoSpotsForBusinessCenter
-		}
+		return nil, fmt.Errorf("repository.spot.GetSpotsWithStatus: %w", err)
+	}
+
+	if len(rows) == 0 {
+		return nil, domain.ErrNoSpotsForBusinessCenter
 	}
 
 	spots := make([]domain.ParkingSpot, len(rows))
@@ -158,8 +152,7 @@ func (sp *SpotRepository) GetSpotWithStatusByID(ctx context.Context, centerID, i
 			return nil, domain.ErrSpotNotFound
 		}
 
-		slog.Error("db error", "err", err, "id", id)
-		return nil, err
+		return nil, fmt.Errorf("repository.spot.GetSpotWithStatusByID: %w", err)
 	}
 
 	spot := mapRowToSpot(row)
@@ -185,7 +178,7 @@ func (sp *SpotRepository) GetByID(ctx context.Context, spotID int) (*domain.Park
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, domain.ErrSpotNotFound
 		}
-		return nil, err
+		return nil, fmt.Errorf("repository.spot.GetByID: %w", err)
 	}
 
 	parkingSpot := &domain.ParkingSpot{
@@ -239,7 +232,6 @@ func (sp *SpotRepository) GetFloorPlan(ctx context.Context, centerID, floorLevel
 						left join cars c on res.car_id = c.id
 						where f.id = $1`
 	floor := floorRow{}
-	requestID := middleware.GetReqID(ctx)
 
 	err := sp.db.GetContext(ctx, &floor, floorQuery, centerID, floorLevel)
 	if err != nil {
@@ -247,19 +239,14 @@ func (sp *SpotRepository) GetFloorPlan(ctx context.Context, centerID, floorLevel
 			return nil, domain.ErrFloorNotFound
 		}
 
-		slog.Error("db error", "err", err)
-		return nil, err
+		return nil, fmt.Errorf("repository.spot.GetFloorPlan: %w", err)
 	}
 
 	rows := []spotRow{}
 	err = sp.db.SelectContext(ctx, &rows, spotsQuery, floor.ID)
 
 	if err != nil {
-		slog.Error("failed to fetch spots from db",
-			"request_id", requestID,
-			"err", err,
-		)
-		return nil, err
+		return nil, fmt.Errorf("repository.spot.GetFloorPlan: %w", err)
 	}
 
 	spots := make([]domain.ParkingSpot, len(rows))

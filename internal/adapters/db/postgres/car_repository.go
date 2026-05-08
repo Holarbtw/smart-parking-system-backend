@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"fmt"
 
 	"smart-parking-system/internal/domain"
 
@@ -40,7 +41,7 @@ func (cr *CarRepository) GetByUserID(ctx context.Context, userID int) ([]domain.
 
 	err := cr.db.SelectContext(ctx, &carsRow, query, userID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("repository.car.GetByUserID: %w", err)
 	}
 
 	cars := make([]domain.Car, len(carsRow))

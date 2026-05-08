@@ -62,7 +62,10 @@ func handleDetailedError(w http.ResponseWriter, req *http.Request, err error) {
 
 	// Ошибка 500
 	default:
-		slog.Error("unexpected error", "err", err, "req_id", middleware.GetReqID(req.Context()))
+		slog.Error("internal server error",
+			"err", err,
+			"req_id", middleware.GetReqID(req.Context()),
+		)
 		errorJSON(w, "internal server error", http.StatusInternalServerError)
 	}
 }

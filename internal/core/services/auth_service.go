@@ -34,7 +34,7 @@ func (service *AuthService) Login(ctx context.Context, login, password string) (
 		if errors.Is(err, domain.ErrUserNotFound) {
 			return "", domain.ErrInvalidCredentials
 		}
-		return "", err
+		return "", fmt.Errorf("service.auth.Login: %w", err)
 	}
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password))
@@ -69,8 +69,7 @@ func (service *AuthService) ParseToken(tokenString string) (*domain.UserClaims, 
 		})
 
 	if err != nil {
-		slog.Debug("token parsing failed", "err", err)
-		return nil, err
+		return nil, fmt.Errorf("service.auth.ParseToken: %w", err)
 	}
 
 	claims, ok := token.Claims.(*domain.UserClaims)

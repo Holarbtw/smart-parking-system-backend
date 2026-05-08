@@ -2,12 +2,20 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"slices"
 	"smart-parking-system/internal/core/ports"
 	"smart-parking-system/internal/domain"
 	"time"
 )
+
+const bookingFutureLimitDays = 3
+const clockSkewGracePeriod = 1 * time.Minute
+const minBookingTime = 1
+const defaultParkingLimit = 12
+
+// Нужно добавить максимум для интервала брони и количество броней пользователя
 
 // За сколько минут до начала брони человек может заехать?
 const timeBeforeReservation = 5
@@ -83,7 +91,7 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 
 	spot, err := rs.spotRepository.GetByID(ctx, res.SpotID)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("service.reservation.CreateReservation: %w", err)
 	}
 
 	loc, err := time.LoadLocation(spot.Timezone)
@@ -100,7 +108,7 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 
 	dailyCount, err := rs.reservationRepository.CountDaily(ctx, res.UserID, dayStart, dayEnd)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("service.reservation.CreateReservation: %w", err)
 	}
 	if dailyCount >= 3 {
 		return 0, domain.ErrReservationLimitExceeded
@@ -114,7 +122,7 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 
 	user, err := rs.userRepository.GetByID(ctx, res.UserID)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("service.reservation.CreateReservation: %w", err)
 	}
 	if user.CenterID != spot.CenterID {
 		return 0, domain.ErrUserFromDifferentCenter
@@ -126,7 +134,7 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 
 	id, err := rs.reservationRepository.Create(ctx, reservation)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("service.reservation.CreateReservation: %w", err)
 	}
 
 	return id, nil
@@ -146,7 +154,7 @@ func (rs *ReservationService) GetByFilter(ctx context.Context, filter domain.Res
 
 	res, err := rs.reservationRepository.GetByFilter(ctx, filter)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("service.reservation.GetByFilter: %w", err)
 	}
 	return res, nil
 }
@@ -158,7 +166,7 @@ func (rs *ReservationService) Confirm(ctx context.Context, resID, userID int) (s
 		reservation, err := rs.reservationRepository.GetByID(ctx, resID)
 
 		if err != nil {
-			return err
+			return fmt.Errorf("service.reservation.Confirm: %w", err)
 		}
 
 		spotLabel = reservation.SpotLabel
@@ -189,7 +197,7 @@ func (rs *ReservationService) Confirm(ctx context.Context, resID, userID int) (s
 		occupied, err := rs.reservationRepository.IsSpotOccupied(ctx, reservation.SpotID)
 
 		if err != nil {
-			return err
+			return fmt.Errorf("service.reservation.Confirm: %w", err)
 		}
 
 		if occupied {
@@ -209,7 +217,7 @@ func (rs *ReservationService) CheckOut(ctx context.Context, resID, userID int) (
 		reservation, err := rs.reservationRepository.GetByID(ctx, resID)
 
 		if err != nil {
-			return err
+			return fmt.Errorf("service.reservation.CheckOut: %w", err)
 		}
 
 		spotLabel = reservation.SpotLabel
@@ -245,7 +253,7 @@ func (rs *ReservationService) Cancel(ctx context.Context, resID, userID int) err
 		reservation, err := rs.reservationRepository.GetByID(ctx, resID)
 
 		if err != nil {
-			return err
+			return fmt.Errorf("service.reservation.Cancel: %w", err)
 		}
 
 		if reservation.UserID != userID {
