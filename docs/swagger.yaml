@@ -1,30 +1,6 @@
 basePath: /api/v1
 definitions:
-  domain.ReservationStatus:
-    enum:
-    - planned
-    - active
-    - completed
-    - cancelled
-    - no_show
-    type: string
-    x-enum-varnames:
-    - ResStatusPlanned
-    - ResStatusActive
-    - ResStatusCompleted
-    - ResStatusCancelled
-    - ResStatusNoShow
-  domain.ReservationType:
-    enum:
-    - hold
-    - schedule
-    - drive_in
-    type: string
-    x-enum-varnames:
-    - ResTypeHold
-    - ResTypeSchedule
-    - ResTypeDriveIn
-  http.CarHttp:
+  internal_adapters_http.CarHttp:
     properties:
       brand:
         type: string
@@ -37,41 +13,41 @@ definitions:
       plate_number:
         type: string
     type: object
-  http.ErrorResponse:
+  internal_adapters_http.ErrorResponse:
     properties:
       error:
         example: invalid reservation id format
         type: string
     type: object
-  http.FloorPlanHttp:
+  internal_adapters_http.FloorPlanHttp:
     properties:
       floor:
         type: integer
       spots:
         items:
-          $ref: '#/definitions/http.ParkingSpotHttp'
+          $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
         type: array
       svg_background:
         type: string
       viewbox:
         type: string
     type: object
-  http.LoginRequest:
+  internal_adapters_http.LoginRequest:
     properties:
       login:
         type: string
       password:
         type: string
     type: object
-  http.LoginResponse:
+  internal_adapters_http.LoginResponse:
     properties:
       token:
         type: string
     type: object
-  http.ParkingSpotHttp:
+  internal_adapters_http.ParkingSpotHttp:
     properties:
       car:
-        $ref: '#/definitions/http.CarHttp'
+        $ref: '#/definitions/internal_adapters_http.CarHttp'
       center_id:
         type: integer
       floor:
@@ -81,7 +57,7 @@ definitions:
       label:
         type: string
       reservation:
-        $ref: '#/definitions/http.SpotReservationHttp'
+        $ref: '#/definitions/internal_adapters_http.SpotReservationHttp'
       restriction_group:
         type: string
       spot_id:
@@ -89,7 +65,7 @@ definitions:
       status:
         type: string
       user:
-        $ref: '#/definitions/http.UserHttp'
+        $ref: '#/definitions/internal_adapters_http.UserHttp'
       w:
         type: integer
       x:
@@ -97,14 +73,14 @@ definitions:
       "y":
         type: integer
     type: object
-  http.ReservationActionResponse:
+  internal_adapters_http.ReservationActionResponse:
     properties:
       message:
         type: string
       spot_label:
         type: string
     type: object
-  http.ReservationRequest:
+  internal_adapters_http.ReservationRequest:
     properties:
       car_id:
         type: integer
@@ -114,7 +90,7 @@ definitions:
         type: string
       reservation_type:
         allOf:
-        - $ref: '#/definitions/domain.ReservationType'
+        - $ref: '#/definitions/smart-parking-system_internal_domain.ReservationType'
         description: 'Type of reservation: ''hold'' (1 hour from now) or ''schedule''
           (specific interval)'
         enum:
@@ -128,17 +104,17 @@ definitions:
         example: "2025-06-01T10:00:00Z"
         type: string
     type: object
-  http.SpotReservationHttp:
+  internal_adapters_http.SpotReservationHttp:
     properties:
       planned_end:
         type: string
     type: object
-  http.UpdateReservationRequest:
+  internal_adapters_http.UpdateReservationRequest:
     properties:
       status:
-        $ref: '#/definitions/domain.ReservationStatus'
+        $ref: '#/definitions/smart-parking-system_internal_domain.ReservationStatus'
     type: object
-  http.UserHttp:
+  internal_adapters_http.UserHttp:
     properties:
       category:
         type: string
@@ -152,21 +128,25 @@ definitions:
         type: boolean
       last_name:
         type: string
+      login:
+        type: string
       phone_number:
         type: string
+      role:
+        $ref: '#/definitions/smart-parking-system_internal_domain.UserRole'
       user_id:
         type: integer
     type: object
-  http.UserMeResponse:
+  internal_adapters_http.UserMeResponse:
     properties:
       cars:
         items:
-          $ref: '#/definitions/http.CarHttp'
+          $ref: '#/definitions/internal_adapters_http.CarHttp'
         type: array
       user:
-        $ref: '#/definitions/http.UserHttp'
+        $ref: '#/definitions/internal_adapters_http.UserHttp'
     type: object
-  http.UserReservationHttp:
+  internal_adapters_http.UserReservationHttp:
     properties:
       actual_end:
         type: string
@@ -187,10 +167,42 @@ definitions:
       spot_label:
         type: string
       status:
-        $ref: '#/definitions/domain.ReservationStatus'
+        $ref: '#/definitions/smart-parking-system_internal_domain.ReservationStatus'
       type:
-        $ref: '#/definitions/domain.ReservationType'
+        $ref: '#/definitions/smart-parking-system_internal_domain.ReservationType'
     type: object
+  smart-parking-system_internal_domain.ReservationStatus:
+    enum:
+    - planned
+    - active
+    - completed
+    - cancelled
+    - no_show
+    type: string
+    x-enum-varnames:
+    - ResStatusPlanned
+    - ResStatusActive
+    - ResStatusCompleted
+    - ResStatusCancelled
+    - ResStatusNoShow
+  smart-parking-system_internal_domain.ReservationType:
+    enum:
+    - hold
+    - schedule
+    - drive_in
+    type: string
+    x-enum-varnames:
+    - ResTypeHold
+    - ResTypeSchedule
+    - ResTypeDriveIn
+  smart-parking-system_internal_domain.UserRole:
+    enum:
+    - admin
+    - user
+    type: string
+    x-enum-varnames:
+    - RoleAdmin
+    - RoleUser
 host: localhost:8080
 info:
   contact: {}
@@ -208,26 +220,26 @@ paths:
         name: input
         required: true
         schema:
-          $ref: '#/definitions/http.LoginRequest'
+          $ref: '#/definitions/internal_adapters_http.LoginRequest'
       produces:
       - application/json
       responses:
         "200":
           description: Successfully authenticated
           schema:
-            $ref: '#/definitions/http.LoginResponse'
+            $ref: '#/definitions/internal_adapters_http.LoginResponse'
         "400":
           description: Invalid input or missing fields
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "401":
           description: Invalid login or password
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
       summary: Login user
       tags:
       - auth
@@ -250,19 +262,19 @@ paths:
         "200":
           description: Floor plan
           schema:
-            $ref: '#/definitions/http.FloorPlanHttp'
+            $ref: '#/definitions/internal_adapters_http.FloorPlanHttp'
         "400":
           description: Invalid business center id or floor format
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "404":
           description: Floor not found
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
       security:
       - ApiKeyAuth: []
       summary: Returns floor plan with all spots
@@ -283,20 +295,20 @@ paths:
           description: List of spots
           schema:
             items:
-              $ref: '#/definitions/http.ParkingSpotHttp'
+              $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
             type: array
         "400":
           description: Invalid business center id format
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "404":
           description: Business center not found
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
       security:
       - ApiKeyAuth: []
       summary: Returns all parking spots
@@ -321,19 +333,19 @@ paths:
         "200":
           description: Parking spot
           schema:
-            $ref: '#/definitions/http.ParkingSpotHttp'
+            $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
         "400":
           description: Invalid business center id or spot id format
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "404":
           description: Parking spot not found
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
       security:
       - ApiKeyAuth: []
       summary: Returns parking spot by id
@@ -354,7 +366,7 @@ paths:
         name: input
         required: true
         schema:
-          $ref: '#/definitions/http.ReservationRequest'
+          $ref: '#/definitions/internal_adapters_http.ReservationRequest'
       produces:
       - application/json
       responses:
@@ -367,23 +379,23 @@ paths:
         "400":
           description: 'Bad Request: Invalid type, interval too small, or past date'
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "403":
           description: 'Forbidden: Permission denied (different BC or category mismatch)'
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "409":
           description: 'Conflict: Spot is occupied or user has overlapping reservations'
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "429":
           description: 'Too Many Requests: Daily parking limit exceeded (3 per day)'
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
       security:
       - ApiKeyAuth: []
       summary: Create a reservation or check-in directly
@@ -409,35 +421,35 @@ paths:
         name: input
         required: true
         schema:
-          $ref: '#/definitions/http.UpdateReservationRequest'
+          $ref: '#/definitions/internal_adapters_http.UpdateReservationRequest'
       produces:
       - application/json
       responses:
         "200":
           description: Successfully confirmed, cancelled, or completed reservation
           schema:
-            $ref: '#/definitions/http.ReservationActionResponse'
+            $ref: '#/definitions/internal_adapters_http.ReservationActionResponse'
         "400":
           description: 'Bad Request: Invalid reservation id, confirming too early
             or past date, invalid reservation status'
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "403":
           description: 'Forbidden: Permission belongs to another user'
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "404":
           description: 'Not Found: Reservation not found'
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "409":
           description: 'Conflict: Reservation status changed before request'
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
       security:
       - ApiKeyAuth: []
       summary: Confirm, cancel reservation, or check-out
@@ -469,16 +481,16 @@ paths:
           description: List of user reservations
           schema:
             items:
-              $ref: '#/definitions/http.UserReservationHttp'
+              $ref: '#/definitions/internal_adapters_http.UserReservationHttp'
             type: array
         "400":
           description: Invalid query parameters (limit or offset is not a number)
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
       security:
       - ApiKeyAuth: []
       summary: Get my reservations
@@ -492,7 +504,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/http.UserMeResponse'
+            $ref: '#/definitions/internal_adapters_http.UserMeResponse'
       security:
       - ApiKeyAuth: []
       summary: Get current user profile

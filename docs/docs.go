@@ -35,7 +35,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.LoginRequest"
+                            "$ref": "#/definitions/internal_adapters_http.LoginRequest"
                         }
                     }
                 ],
@@ -43,25 +43,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Successfully authenticated",
                         "schema": {
-                            "$ref": "#/definitions/http.LoginResponse"
+                            "$ref": "#/definitions/internal_adapters_http.LoginResponse"
                         }
                     },
                     "400": {
                         "description": "Invalid input or missing fields",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Invalid login or password",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     }
                 }
@@ -101,25 +101,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Floor plan",
                         "schema": {
-                            "$ref": "#/definitions/http.FloorPlanHttp"
+                            "$ref": "#/definitions/internal_adapters_http.FloorPlanHttp"
                         }
                     },
                     "400": {
                         "description": "Invalid business center id or floor format",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Floor not found",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     }
                 }
@@ -154,26 +154,26 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/http.ParkingSpotHttp"
+                                "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
                             }
                         }
                     },
                     "400": {
                         "description": "Invalid business center id format",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Business center not found",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     }
                 }
@@ -213,25 +213,25 @@ const docTemplate = `{
                     "200": {
                         "description": "Parking spot",
                         "schema": {
-                            "$ref": "#/definitions/http.ParkingSpotHttp"
+                            "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
                         }
                     },
                     "400": {
                         "description": "Invalid business center id or spot id format",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Parking spot not found",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     }
                 }
@@ -262,7 +262,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.ReservationRequest"
+                            "$ref": "#/definitions/internal_adapters_http.ReservationRequest"
                         }
                     }
                 ],
@@ -279,31 +279,31 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request: Invalid type, interval too small, or past date",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "Forbidden: Permission denied (different BC or category mismatch)",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "Conflict: Spot is occupied or user has overlapping reservations",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "429": {
                         "description": "Too Many Requests: Daily parking limit exceeded (3 per day)",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     }
                 }
@@ -350,20 +350,20 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/http.UserReservationHttp"
+                                "$ref": "#/definitions/internal_adapters_http.UserReservationHttp"
                             }
                         }
                     },
                     "400": {
                         "description": "Invalid query parameters (limit or offset is not a number)",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     }
                 }
@@ -401,7 +401,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.UpdateReservationRequest"
+                            "$ref": "#/definitions/internal_adapters_http.UpdateReservationRequest"
                         }
                     }
                 ],
@@ -409,37 +409,37 @@ const docTemplate = `{
                     "200": {
                         "description": "Successfully confirmed, cancelled, or completed reservation",
                         "schema": {
-                            "$ref": "#/definitions/http.ReservationActionResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ReservationActionResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request: Invalid reservation id, confirming too early or past date, invalid reservation status",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "403": {
                         "description": "Forbidden: Permission belongs to another user",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Not Found: Reservation not found",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "409": {
                         "description": "Conflict: Reservation status changed before request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
                     }
                 }
@@ -463,7 +463,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.UserMeResponse"
+                            "$ref": "#/definitions/internal_adapters_http.UserMeResponse"
                         }
                     }
                 }
@@ -471,37 +471,7 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "domain.ReservationStatus": {
-            "type": "string",
-            "enum": [
-                "planned",
-                "active",
-                "completed",
-                "cancelled",
-                "no_show"
-            ],
-            "x-enum-varnames": [
-                "ResStatusPlanned",
-                "ResStatusActive",
-                "ResStatusCompleted",
-                "ResStatusCancelled",
-                "ResStatusNoShow"
-            ]
-        },
-        "domain.ReservationType": {
-            "type": "string",
-            "enum": [
-                "hold",
-                "schedule",
-                "drive_in"
-            ],
-            "x-enum-varnames": [
-                "ResTypeHold",
-                "ResTypeSchedule",
-                "ResTypeDriveIn"
-            ]
-        },
-        "http.CarHttp": {
+        "internal_adapters_http.CarHttp": {
             "type": "object",
             "properties": {
                 "brand": {
@@ -521,7 +491,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.ErrorResponse": {
+        "internal_adapters_http.ErrorResponse": {
             "type": "object",
             "properties": {
                 "error": {
@@ -530,7 +500,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.FloorPlanHttp": {
+        "internal_adapters_http.FloorPlanHttp": {
             "type": "object",
             "properties": {
                 "floor": {
@@ -539,7 +509,7 @@ const docTemplate = `{
                 "spots": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/http.ParkingSpotHttp"
+                        "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
                     }
                 },
                 "svg_background": {
@@ -550,7 +520,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.LoginRequest": {
+        "internal_adapters_http.LoginRequest": {
             "type": "object",
             "properties": {
                 "login": {
@@ -561,7 +531,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.LoginResponse": {
+        "internal_adapters_http.LoginResponse": {
             "type": "object",
             "properties": {
                 "token": {
@@ -569,11 +539,11 @@ const docTemplate = `{
                 }
             }
         },
-        "http.ParkingSpotHttp": {
+        "internal_adapters_http.ParkingSpotHttp": {
             "type": "object",
             "properties": {
                 "car": {
-                    "$ref": "#/definitions/http.CarHttp"
+                    "$ref": "#/definitions/internal_adapters_http.CarHttp"
                 },
                 "center_id": {
                     "type": "integer"
@@ -588,7 +558,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "reservation": {
-                    "$ref": "#/definitions/http.SpotReservationHttp"
+                    "$ref": "#/definitions/internal_adapters_http.SpotReservationHttp"
                 },
                 "restriction_group": {
                     "type": "string"
@@ -600,7 +570,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "user": {
-                    "$ref": "#/definitions/http.UserHttp"
+                    "$ref": "#/definitions/internal_adapters_http.UserHttp"
                 },
                 "w": {
                     "type": "integer"
@@ -613,7 +583,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.ReservationActionResponse": {
+        "internal_adapters_http.ReservationActionResponse": {
             "type": "object",
             "properties": {
                 "message": {
@@ -624,7 +594,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.ReservationRequest": {
+        "internal_adapters_http.ReservationRequest": {
             "type": "object",
             "properties": {
                 "car_id": {
@@ -644,7 +614,7 @@ const docTemplate = `{
                     ],
                     "allOf": [
                         {
-                            "$ref": "#/definitions/domain.ReservationType"
+                            "$ref": "#/definitions/smart-parking-system_internal_domain.ReservationType"
                         }
                     ]
                 },
@@ -658,7 +628,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.SpotReservationHttp": {
+        "internal_adapters_http.SpotReservationHttp": {
             "type": "object",
             "properties": {
                 "planned_end": {
@@ -666,15 +636,15 @@ const docTemplate = `{
                 }
             }
         },
-        "http.UpdateReservationRequest": {
+        "internal_adapters_http.UpdateReservationRequest": {
             "type": "object",
             "properties": {
                 "status": {
-                    "$ref": "#/definitions/domain.ReservationStatus"
+                    "$ref": "#/definitions/smart-parking-system_internal_domain.ReservationStatus"
                 }
             }
         },
-        "http.UserHttp": {
+        "internal_adapters_http.UserHttp": {
             "type": "object",
             "properties": {
                 "category": {
@@ -695,29 +665,35 @@ const docTemplate = `{
                 "last_name": {
                     "type": "string"
                 },
+                "login": {
+                    "type": "string"
+                },
                 "phone_number": {
                     "type": "string"
+                },
+                "role": {
+                    "$ref": "#/definitions/smart-parking-system_internal_domain.UserRole"
                 },
                 "user_id": {
                     "type": "integer"
                 }
             }
         },
-        "http.UserMeResponse": {
+        "internal_adapters_http.UserMeResponse": {
             "type": "object",
             "properties": {
                 "cars": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/http.CarHttp"
+                        "$ref": "#/definitions/internal_adapters_http.CarHttp"
                     }
                 },
                 "user": {
-                    "$ref": "#/definitions/http.UserHttp"
+                    "$ref": "#/definitions/internal_adapters_http.UserHttp"
                 }
             }
         },
-        "http.UserReservationHttp": {
+        "internal_adapters_http.UserReservationHttp": {
             "type": "object",
             "properties": {
                 "actual_end": {
@@ -748,12 +724,53 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/domain.ReservationStatus"
+                    "$ref": "#/definitions/smart-parking-system_internal_domain.ReservationStatus"
                 },
                 "type": {
-                    "$ref": "#/definitions/domain.ReservationType"
+                    "$ref": "#/definitions/smart-parking-system_internal_domain.ReservationType"
                 }
             }
+        },
+        "smart-parking-system_internal_domain.ReservationStatus": {
+            "type": "string",
+            "enum": [
+                "planned",
+                "active",
+                "completed",
+                "cancelled",
+                "no_show"
+            ],
+            "x-enum-varnames": [
+                "ResStatusPlanned",
+                "ResStatusActive",
+                "ResStatusCompleted",
+                "ResStatusCancelled",
+                "ResStatusNoShow"
+            ]
+        },
+        "smart-parking-system_internal_domain.ReservationType": {
+            "type": "string",
+            "enum": [
+                "hold",
+                "schedule",
+                "drive_in"
+            ],
+            "x-enum-varnames": [
+                "ResTypeHold",
+                "ResTypeSchedule",
+                "ResTypeDriveIn"
+            ]
+        },
+        "smart-parking-system_internal_domain.UserRole": {
+            "type": "string",
+            "enum": [
+                "admin",
+                "user"
+            ],
+            "x-enum-varnames": [
+                "RoleAdmin",
+                "RoleUser"
+            ]
         }
     },
     "securityDefinitions": {
