@@ -2,10 +2,12 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"smart-parking-system/internal/domain"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 )
@@ -51,4 +53,40 @@ func (cr *CarRepository) GetByUserID(ctx context.Context, userID int) ([]domain.
 	}
 
 	return cars, nil
+}
+
+func (cr *CarRepository) Create(ctx context.Context, car domain.Car) (int, error) {
+	query := `insert into cars (user_id, plate_number, brand, model, color) values
+					($1, $2, $3, $4, $5) returning id`
+	var exec sqlx.ExtContext = cr.db
+	if tx := getTx(ctx); tx != nil {
+		exec = tx
+	}
+	var id int
+	err := exec.QueryRowxContext(ctx, query,
+		car.UserID,
+		car.PlateNumber,
+		car.Brand,
+		car.Model,
+		car.Color,
+	).Scan(&id)
+
+	var pgErr *pgconn.PgError
+	if err != nil {
+		if errors.As(err, &pgErr) {
+			switch pgErr.Code {
+			case "23505":
+				if pgErr.ConstraintName == "uq_cars_plate" {
+					return 0, domain.ErrLicensePlateExists
+				}
+			case "23514":
+				switch pgErr.ConstraintName {
+				case "chk_cars_plate_fmt":
+					return 0, domain.ErrInvalidLicensePlateFormat
+				}
+			}
+		}
+		return 0, fmt.Errorf("repository.car.Create: %w", err)
+	}
+	return id, nil
 }

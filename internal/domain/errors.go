@@ -29,4 +29,6 @@ var (
 	ErrInvalidToken                  = errors.New("invalid token")
 	ErrCarNotOwnedByUser             = errors.New("this car does not belong to the user")
 	ErrStateConflict                 = errors.New("reservation state conflict: status changed or record deleted during update")
+	ErrLicensePlateExists            = errors.New("car with this plate number already exists")
+	ErrInvalidLicensePlateFormat     = errors.New("invalid plate number format")
 )

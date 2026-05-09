@@ -27,3 +27,7 @@ type AuthService interface {
 	Login(ctx context.Context, login, password string) (string, error)
 	ParseToken(tokenString string) (*domain.UserClaims, error)
 }
+
+type CarService interface {
+	Create(ctx context.Context, car domain.Car) (int, error)
+}

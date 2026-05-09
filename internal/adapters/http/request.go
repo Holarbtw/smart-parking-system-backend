@@ -36,3 +36,10 @@ func (r *UpdateReservationRequest) Validate() error {
 		return domain.ErrInvalidReservationStatus
 	}
 }
+
+type CarRequest struct {
+	PlateNumber string `json:"plate_number"`
+	Brand       string `json:"brand"`
+	Model       string `json:"model"`
+	Color       string `json:"color"`
+}

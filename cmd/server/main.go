@@ -61,14 +61,16 @@ func main() {
 	userService := services.NewUserService(userRepo, carRepo)
 	parkingService := services.NewParkingService(spotRepo)
 	reservationService := services.NewReservationService(resRepo, spotRepo, userRepo, carRepo, txManger)
+	carService := services.NewCarService(txManger, userRepo, carRepo)
 	authService := services.NewAuthService(userRepo, cfg.JWTSecret, tokenTTL)
 
 	parkingHandler := httpHandlers.NewParkingHandler(parkingService)
 	userHandler := httpHandlers.NewUserHandler(userService)
 	reservationHandler := httpHandlers.NewReservationHandler(reservationService)
 	authHandler := httpHandlers.NewAuthHandler(authService)
+	carHandler := httpHandlers.NewCarHandler(carService)
 
-	router := httpHandlers.NewRouter(parkingHandler, userHandler, reservationHandler, authHandler)
+	router := httpHandlers.NewRouter(parkingHandler, userHandler, reservationHandler, authHandler, carHandler)
 
 	srv := &http.Server{
 		Addr:    ":8080",

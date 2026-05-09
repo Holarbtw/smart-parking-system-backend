@@ -16,10 +16,12 @@ type SpotRepository interface {
 type UserRepository interface {
 	GetByID(ctx context.Context, userID int) (*domain.User, error)
 	GetByLogin(ctx context.Context, login string) (*domain.User, error)
+	SetDefaultCar(ctx context.Context, userID, newCarID int) error
 }
 
 type CarRepository interface {
 	GetByUserID(ctx context.Context, userID int) ([]domain.Car, error)
+	Create(ctx context.Context, car domain.Car) (int, error)
 }
 
 type ReservationRepository interface {

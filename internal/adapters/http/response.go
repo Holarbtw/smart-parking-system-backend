@@ -96,5 +96,9 @@ type LoginResponse struct {
 }
 
 type ErrorResponse struct {
-	Error string `json:"error" example:"invalid reservation id format"`
+	Error string `json:"error" example:"error's text"`
+}
+
+type CarCreationResponse struct {
+	ID int `json:"car_id"`
 }

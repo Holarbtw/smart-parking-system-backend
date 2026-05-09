@@ -117,3 +117,30 @@ func (ur *UserRepository) GetByLogin(ctx context.Context, login string) (*domain
 
 	return userData, nil
 }
+
+func (ur *UserRepository) SetDefaultCar(ctx context.Context, userID, newCarID int) error {
+	query := `update users
+					set default_car_id = $1
+					where id = $2`
+	var exec sqlx.ExtContext = ur.db
+	if tx := getTx(ctx); tx != nil {
+		exec = tx
+	}
+	result, err := exec.ExecContext(ctx, query, newCarID, userID)
+
+	if err != nil {
+		return fmt.Errorf("repository.user.SetDefaultCar: %w", err)
+	}
+
+	rows, err := result.RowsAffected()
+
+	if err != nil {
+		return fmt.Errorf("repository.user.SetDefaultCar (rows affected): %w", err)
+	}
+
+	if rows == 0 {
+		return domain.ErrUserNotFound
+	}
+
+	return nil
+}
