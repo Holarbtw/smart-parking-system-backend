@@ -1,5 +1,10 @@
 basePath: /api/v1
 definitions:
+  internal_adapters_http.CarCreationResponse:
+    properties:
+      car_id:
+        type: integer
+    type: object
   internal_adapters_http.CarHttp:
     properties:
       brand:
@@ -15,10 +20,21 @@ definitions:
       plate_number:
         type: string
     type: object
+  internal_adapters_http.CarRequest:
+    properties:
+      brand:
+        type: string
+      color:
+        type: string
+      model:
+        type: string
+      plate_number:
+        type: string
+    type: object
   internal_adapters_http.ErrorResponse:
     properties:
       error:
-        example: invalid reservation id format
+        example: error's text
         type: string
     type: object
   internal_adapters_http.FloorPlanHttp:
@@ -244,7 +260,7 @@ paths:
             $ref: '#/definitions/internal_adapters_http.ErrorResponse'
       summary: Login user
       tags:
-      - auth
+      - Auth
   /business-centers/{bc_id}/floors/{floor}:
     get:
       parameters:
@@ -281,7 +297,7 @@ paths:
       - ApiKeyAuth: []
       summary: Returns floor plan with all spots
       tags:
-      - spots
+      - Spots
   /business-centers/{bc_id}/spots:
     get:
       parameters:
@@ -315,7 +331,7 @@ paths:
       - ApiKeyAuth: []
       summary: Returns all parking spots
       tags:
-      - spots
+      - Spots
   /business-centers/{bc_id}/spots/{id}:
     get:
       parameters:
@@ -352,7 +368,7 @@ paths:
       - ApiKeyAuth: []
       summary: Returns parking spot by id
       tags:
-      - spots
+      - Spots
   /reservations:
     post:
       consumes:
@@ -402,7 +418,7 @@ paths:
       - ApiKeyAuth: []
       summary: Create a reservation or check-in directly
       tags:
-      - reservations
+      - Reservations
   /reservations/{id}:
     patch:
       consumes:
@@ -456,7 +472,7 @@ paths:
       - ApiKeyAuth: []
       summary: Confirm, cancel reservation, or check-out
       tags:
-      - reservations
+      - Reservations
   /reservations/me:
     get:
       description: |-
@@ -497,7 +513,7 @@ paths:
       - ApiKeyAuth: []
       summary: Get my reservations
       tags:
-      - reservations
+      - Reservations
   /users/me:
     get:
       produces:
@@ -511,7 +527,46 @@ paths:
       - ApiKeyAuth: []
       summary: Get current user profile
       tags:
-      - users
+      - Users
+  /users/me/cars:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Car data
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/internal_adapters_http.CarRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: 'Successfully created. Returns ID, e.g., {\"id\": 123}'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.CarCreationResponse'
+        "400":
+          description: 'Bad Request: Invalid JSON or incorrect license plate format'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "401":
+          description: 'Unauthorized: Missing or invalid token'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "409":
+          description: 'Conflict: Car with this plate number already exists'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Create new user's car
+      tags:
+      - Cars
 securityDefinitions:
   ApiKeyAuth:
     description: Type "Bearer " followed by a space and then your token.

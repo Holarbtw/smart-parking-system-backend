@@ -25,7 +25,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "auth"
+                    "Auth"
                 ],
                 "summary": "Login user",
                 "parameters": [
@@ -78,7 +78,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "spots"
+                    "Spots"
                 ],
                 "summary": "Returns floor plan with all spots",
                 "parameters": [
@@ -136,7 +136,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "spots"
+                    "Spots"
                 ],
                 "summary": "Returns all parking spots",
                 "parameters": [
@@ -190,7 +190,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "spots"
+                    "Spots"
                 ],
                 "summary": "Returns parking spot by id",
                 "parameters": [
@@ -252,7 +252,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reservations"
+                    "Reservations"
                 ],
                 "summary": "Create a reservation or check-in directly",
                 "parameters": [
@@ -321,7 +321,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reservations"
+                    "Reservations"
                 ],
                 "summary": "Get my reservations",
                 "parameters": [
@@ -384,7 +384,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reservations"
+                    "Reservations"
                 ],
                 "summary": "Confirm, cancel reservation, or check-out",
                 "parameters": [
@@ -456,7 +456,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "users"
+                    "Users"
                 ],
                 "summary": "Get current user profile",
                 "responses": {
@@ -468,9 +468,79 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/users/me/cars": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cars"
+                ],
+                "summary": "Create new user's car",
+                "parameters": [
+                    {
+                        "description": "Car data",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.CarRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Successfully created. Returns ID, e.g., {\\\"id\\\": 123}",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.CarCreationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request: Invalid JSON or incorrect license plate format",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized: Missing or invalid token",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict: Car with this plate number already exists",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
+        "internal_adapters_http.CarCreationResponse": {
+            "type": "object",
+            "properties": {
+                "car_id": {
+                    "type": "integer"
+                }
+            }
+        },
         "internal_adapters_http.CarHttp": {
             "type": "object",
             "properties": {
@@ -494,12 +564,29 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_adapters_http.CarRequest": {
+            "type": "object",
+            "properties": {
+                "brand": {
+                    "type": "string"
+                },
+                "color": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "plate_number": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_adapters_http.ErrorResponse": {
             "type": "object",
             "properties": {
                 "error": {
                     "type": "string",
-                    "example": "invalid reservation id format"
+                    "example": "error's text"
                 }
             }
         },
