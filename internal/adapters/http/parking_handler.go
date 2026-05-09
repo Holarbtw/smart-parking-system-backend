@@ -20,7 +20,7 @@ func NewParkingHandler(service ports.ParkingService) *ParkingHandler {
 }
 
 // @Summary Returns all parking spots
-// @Tags spots
+// @Tags Spots
 // @Produce json
 // @Security ApiKeyAuth
 // @Param bc_id path int true "business center id"
@@ -64,7 +64,7 @@ func (handler *ParkingHandler) GetSpots(w http.ResponseWriter, req *http.Request
 }
 
 // @Summary Returns parking spot by id
-// @Tags spots
+// @Tags Spots
 // @Produce json
 // @Security ApiKeyAuth
 // @Param bc_id path int true "business center id"
@@ -112,7 +112,7 @@ func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Requ
 }
 
 // @Summary Returns floor plan with all spots
-// @Tags spots
+// @Tags Spots
 // @Produce json
 // @Security ApiKeyAuth
 // @Param bc_id path int true "business center id"

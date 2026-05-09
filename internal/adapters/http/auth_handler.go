@@ -23,7 +23,7 @@ func NewAuthHandler(authService ports.AuthService) *AuthHandler {
 
 // @Summary Login user
 // @Description Authenticates a user and returns a JWT token.
-// @Tags auth
+// @Tags Auth
 // @Accept json
 // @Produce json
 // @Param input body LoginRequest true "Login credentials"

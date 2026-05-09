@@ -15,7 +15,7 @@ func NewUserHandler(userService ports.UserService) *UserHandler {
 }
 
 // @Summary Get current user profile
-// @Tags users
+// @Tags Users
 // @Produce json
 // @Security ApiKeyAuth
 // @Success 200 {object} UserMeResponse

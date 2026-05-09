@@ -24,7 +24,7 @@ func NewReservationHandler(resService ports.ReservationService) *ReservationHand
 // @Description - `schedule`: Advance booking. `start_time` and `end_time` are required.
 // @Description - `hold`: Temporary spot hold. Time fields are ignored (server sets +1 hour).
 // @Description - `drive_in`: Spontaneous ad-hoc entry. Time fields are ignored (status is immediately `active`, server sets limit to end of day).
-// @Tags reservations
+// @Tags Reservations
 // @Accept json
 // @Produce json
 // @Security ApiKeyAuth
@@ -100,7 +100,7 @@ func (handler *ReservationHandler) CreateReservation(w http.ResponseWriter, req 
 // @Summary Get my reservations
 // @Description Returns a list of reservations for the current user.
 // @Description Supports pagination (limit/offset) and filtering by status.
-// @Tags reservations
+// @Tags Reservations
 // @Produce json
 // @Security ApiKeyAuth
 // @Param limit query int false "Max number of records to return (default 10, max 100)"
@@ -185,7 +185,7 @@ func (handler *ReservationHandler) GetMyReservations(w http.ResponseWriter, req 
 // @Description - `active`: confirms user's reservation (check-in).
 // @Description - `completed`: sets status to completed, if reservation is active (check-out).
 // @Description - `cancelled`: cancels a planned reservation.
-// @Tags reservations
+// @Tags Reservations
 // @Accept json
 // @Produce json
 // @Security ApiKeyAuth
