@@ -22,6 +22,7 @@ type userRow struct {
 	Email        string          `db:"email"`
 	CenterID     int             `db:"center_id"`
 	Role         domain.UserRole `db:"role"`
+	DefaultCarID *int            `db:"default_car_id"`
 	Category     string          `db:"category"`
 }
 
@@ -46,6 +47,7 @@ func (ur *UserRepository) GetByID(ctx context.Context, userID int) (*domain.User
 						u.email,
 						u.center_id,
 						u.role,
+						u.default_car_id,
 						u.category
 					from users u
 					where u.id = $1`
@@ -69,6 +71,7 @@ func (ur *UserRepository) GetByID(ctx context.Context, userID int) (*domain.User
 		Email:        user.Email,
 		CenterID:     user.CenterID,
 		Role:         user.Role,
+		DefaultCarID: user.DefaultCarID,
 		Category:     domain.Category(user.Category),
 	}
 

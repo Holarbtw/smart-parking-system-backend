@@ -483,6 +483,9 @@ const docTemplate = `{
                 "color": {
                     "type": "string"
                 },
+                "is_default": {
+                    "type": "boolean"
+                },
                 "model": {
                     "type": "string"
                 },

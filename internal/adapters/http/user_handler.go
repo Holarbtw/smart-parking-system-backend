@@ -39,12 +39,12 @@ func (h *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
 	resp := UserMeResponse{
 		User: UserHttp{
 			ID:          user.ID,
-			Login: user.Login,
+			Login:       user.Login,
 			FirstName:   user.FirstName,
 			LastName:    user.LastName,
 			Email:       user.Email,
 			PhoneNumber: user.PhoneNumber,
-			Role: user.Role,
+			Role:        user.Role,
 			CenterID:    user.CenterID,
 			Category:    string(user.Category),
 		},
@@ -52,11 +52,14 @@ func (h *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
 	}
 
 	for i, c := range cars {
+		isDefault := (user.DefaultCarID != nil && *user.DefaultCarID == c.ID)
+
 		resp.Cars[i] = CarHttp{
 			ID:          c.ID,
 			PlateNumber: c.PlateNumber,
 			Brand:       c.Brand,
 			Model:       c.Model,
+			IsDefault:   isDefault,
 		}
 	}
 

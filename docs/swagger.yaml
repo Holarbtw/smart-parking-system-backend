@@ -8,6 +8,8 @@ definitions:
         type: integer
       color:
         type: string
+      is_default:
+        type: boolean
       model:
         type: string
       plate_number:

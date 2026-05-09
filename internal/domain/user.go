@@ -28,5 +28,6 @@ type User struct {
 	Role         UserRole
 	Category     Category
 	HasRemote    bool
+	DefaultCarID *int
 	CreatedAt    time.Time
 }
