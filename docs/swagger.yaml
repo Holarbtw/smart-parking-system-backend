@@ -567,6 +567,40 @@ paths:
       summary: Create new user's car
       tags:
       - Cars
+  /users/me/cars/{id}/default:
+    patch:
+      parameters:
+      - description: car id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Successfully changed user's default car
+        "400":
+          description: 'Bad Request: Invalid car id'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "401":
+          description: 'Unauthorized: Missing or invalid token'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "404":
+          description: 'Not found: Car not found or doesn''t belong to user'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Changes user's default car
+      tags:
+      - Cars
 securityDefinitions:
   ApiKeyAuth:
     description: Type "Bearer " followed by a space and then your token.
