@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"smart-parking-system/internal/core/ports"
 	"smart-parking-system/internal/domain"
 )
@@ -47,4 +48,31 @@ func (cs *CarService) Create(ctx context.Context, car domain.Car) (int, error) {
 		return 0, fmt.Errorf("service.car.Create: %w", err)
 	}
 	return newCarID, nil
+}
+
+func (cs *CarService) MakeDefault(ctx context.Context, carID, userID int) error {
+	err := cs.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
+		car, err := cs.carRepo.GetByID(ctx, carID)
+		if err != nil {
+			return err
+		}
+
+		if car.UserID != userID {
+			slog.Warn("unauthorized set default car attempt",
+				"car_id", carID,
+				"request_user_id", userID,
+				"actual_owner_id", car.UserID)
+			return domain.ErrCarNotFound
+		}
+
+		err = cs.userRepo.SetDefaultCar(ctx, userID, carID)
+		if err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("service.car.MakeDefault: %w", err)
+	}
+	return nil
 }

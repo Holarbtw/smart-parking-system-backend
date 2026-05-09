@@ -17,6 +17,7 @@ func getTx(ctx context.Context) *sqlx.Tx {
 func mapRowToCar(row carRow) domain.Car {
 	car := domain.Car{
 		ID:          row.ID,
+		UserID:      row.UserID,
 		PlateNumber: row.PlateNumber,
 		Brand:       row.Brand,
 		Model:       row.Model,

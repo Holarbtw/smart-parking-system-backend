@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 
@@ -14,6 +15,7 @@ import (
 
 type carRow struct {
 	ID          int    `db:"id"`
+	UserID      int    `db:"user_id"`
 	PlateNumber string `db:"plate_number"`
 	Brand       string `db:"brand"`
 	Model       string `db:"model"`
@@ -89,4 +91,33 @@ func (cr *CarRepository) Create(ctx context.Context, car domain.Car) (int, error
 		return 0, fmt.Errorf("repository.car.Create: %w", err)
 	}
 	return id, nil
+}
+
+func (cr *CarRepository) GetByID(ctx context.Context, ID int) (*domain.Car, error) {
+	query := `select 
+						c.id,
+						c.user_id,
+						c.plate_number,
+						c.brand,
+						c.model,
+						c.color
+					from cars c
+					where c.id = $1`
+	var executor sqlx.QueryerContext = cr.db
+	if tx := getTx(ctx); tx != nil {
+		executor = tx
+	}
+
+	var row carRow
+	err := sqlx.GetContext(ctx, executor, &row, query, ID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrCarNotFound
+		}
+		return nil, fmt.Errorf("repository.car.GetByID: %w", err)
+	}
+
+	car := mapRowToCar(row)
+
+	return &car, nil
 }

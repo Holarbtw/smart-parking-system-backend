@@ -30,4 +30,5 @@ type AuthService interface {
 
 type CarService interface {
 	Create(ctx context.Context, car domain.Car) (int, error)
+	MakeDefault(ctx context.Context, carID, userID int) error
 }

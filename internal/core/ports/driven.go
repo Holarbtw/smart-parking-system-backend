@@ -22,6 +22,7 @@ type UserRepository interface {
 type CarRepository interface {
 	GetByUserID(ctx context.Context, userID int) ([]domain.Car, error)
 	Create(ctx context.Context, car domain.Car) (int, error)
+	GetByID(ctx context.Context, ID int) (*domain.Car, error)
 }
 
 type ReservationRepository interface {
