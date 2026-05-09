@@ -1,34 +1,53 @@
 package domain
 
-import "errors"
+import "net/http"
+
+type ClientError struct {
+	Message    string
+	StatusCode int
+}
+
+func (e ClientError) Error() string {
+	return e.Message
+}
 
 var (
-	ErrSpotNotFound                  = errors.New("parking spot not found")
-	ErrNoSpotsForBusinessCenter      = errors.New("there are no spots for this business center")
-	ErrSpotIsAlreadyBooked           = errors.New("this spot already is booked")
-	ErrUserNotFound                  = errors.New("user not found")
-	ErrUserFromDifferentCenter       = errors.New("user from different business center")
-	ErrNoAccessToSpot                = errors.New("you don't have access to this spot")
-	ErrInvalidResInterval            = errors.New("invalid reservation interval")
-	ErrInvalidResType                = errors.New("invalid reservation type")
-	ErrReservationInPast             = errors.New("cannot create reservation in the past")
-	ErrReservationTooFarInFuture     = errors.New("reservation start time is too far in the future")
-	ErrUserHasOverlappingReservation = errors.New("user already has an active reservation for this time interval")
-	ErrIntervalTooSmall              = errors.New("booking interval is too short")
-	ErrFloorNotFound                 = errors.New("floor not found")
-	ErrNoSpotsForFloor               = errors.New("there are no spots for this floor")
-	ErrReservationLimitExceeded      = errors.New("you exceeded daily reservation limit")
-	ErrReservationOwnerMismatch      = errors.New("this reservation belongs to another user")
-	ErrReservationExpired            = errors.New("this reservation expired")
-	ErrCheckInTooEarly               = errors.New("it's too early for check-in")
-	ErrInvalidReservationStatus      = errors.New("invalid reservations status")
-	ErrSpotOccupied                  = errors.New("this spot is still occupied")
-	ErrReservationNotFound           = errors.New("reservation not found")
-	ErrReservationNotStarted         = errors.New("this reservation hasn't started yet")
-	ErrInvalidCredentials            = errors.New("invalid login or password")
-	ErrInvalidToken                  = errors.New("invalid token")
-	ErrCarNotOwnedByUser             = errors.New("this car does not belong to the user")
-	ErrStateConflict                 = errors.New("reservation state conflict: status changed or record deleted during update")
-	ErrLicensePlateExists            = errors.New("car with this plate number already exists")
-	ErrInvalidLicensePlateFormat     = errors.New("invalid plate number format")
+	// 400 Bad Request
+	ErrInvalidResInterval        = ClientError{Message: "invalid reservation interval", StatusCode: http.StatusBadRequest}
+	ErrInvalidResType            = ClientError{Message: "invalid reservation type", StatusCode: http.StatusBadRequest}
+	ErrReservationInPast         = ClientError{Message: "cannot create reservation in the past", StatusCode: http.StatusBadRequest}
+	ErrReservationTooFarInFuture = ClientError{Message: "reservation start time is too far in the future", StatusCode: http.StatusBadRequest}
+	ErrIntervalTooSmall          = ClientError{Message: "booking interval is too short", StatusCode: http.StatusBadRequest}
+	ErrCheckInTooEarly           = ClientError{Message: "it's too early for check-in", StatusCode: http.StatusBadRequest}
+	ErrReservationExpired        = ClientError{Message: "this reservation expired", StatusCode: http.StatusBadRequest}
+	ErrInvalidReservationStatus  = ClientError{Message: "invalid reservations status", StatusCode: http.StatusBadRequest}
+	ErrReservationNotStarted     = ClientError{Message: "this reservation hasn't started yet", StatusCode: http.StatusBadRequest}
+	ErrInvalidLicensePlateFormat = ClientError{Message: "invalid plate number format", StatusCode: http.StatusBadRequest}
+
+	// 401 Unauthorized
+	ErrInvalidCredentials = ClientError{Message: "invalid login or password", StatusCode: http.StatusUnauthorized}
+	ErrInvalidToken       = ClientError{Message: "invalid token", StatusCode: http.StatusUnauthorized}
+
+	// 403 Forbidden
+	ErrNoAccessToSpot           = ClientError{Message: "you don't have access to this spot", StatusCode: http.StatusForbidden}
+	ErrUserFromDifferentCenter  = ClientError{Message: "user from different business center", StatusCode: http.StatusForbidden}
+	ErrReservationOwnerMismatch = ClientError{Message: "this reservation belongs to another user", StatusCode: http.StatusForbidden}
+	ErrCarNotOwnedByUser        = ClientError{Message: "this car does not belong to the user", StatusCode: http.StatusForbidden}
+	ErrReservationLimitExceeded = ClientError{Message: "you exceeded daily reservation limit", StatusCode: http.StatusForbidden}
+
+	// 404 Not Found
+	ErrSpotNotFound             = ClientError{Message: "parking spot not found", StatusCode: http.StatusNotFound}
+	ErrUserNotFound             = ClientError{Message: "user not found", StatusCode: http.StatusNotFound}
+	ErrFloorNotFound            = ClientError{Message: "floor not found", StatusCode: http.StatusNotFound}
+	ErrReservationNotFound      = ClientError{Message: "reservation not found", StatusCode: http.StatusNotFound}
+	ErrCarNotFound              = ClientError{Message: "car not found", StatusCode: http.StatusNotFound}
+	ErrNoSpotsForBusinessCenter = ClientError{Message: "there are no spots for this business center", StatusCode: http.StatusNotFound}
+	ErrNoSpotsForFloor          = ClientError{Message: "there are no spots for this floor", StatusCode: http.StatusNotFound}
+
+	// 409 Conflict
+	ErrSpotIsAlreadyBooked           = ClientError{Message: "this spot already is booked", StatusCode: http.StatusConflict}
+	ErrUserHasOverlappingReservation = ClientError{Message: "user already has an active reservation for this time interval", StatusCode: http.StatusConflict}
+	ErrSpotOccupied                  = ClientError{Message: "this spot is still occupied", StatusCode: http.StatusConflict}
+	ErrStateConflict                 = ClientError{Message: "reservation state conflict: status changed or record deleted during update", StatusCode: http.StatusConflict}
+	ErrLicensePlateExists            = ClientError{Message: "car with this plate number already exists", StatusCode: http.StatusConflict}
 )
