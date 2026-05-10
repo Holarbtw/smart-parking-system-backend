@@ -27,6 +27,7 @@ func NewCarService(txManager ports.TxManager, userRepo ports.UserRepository, car
 func (cs *CarService) Create(ctx context.Context, car domain.Car) (int, error) {
 	var newCarID int
 	err := cs.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
+		car.PlateNumber = NormalizePlateNumber(car.PlateNumber)
 		id, err := cs.carRepo.Create(ctx, car)
 		if err != nil {
 			return err
