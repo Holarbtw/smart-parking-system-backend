@@ -329,3 +329,25 @@ func (rr *ReservationRepository) Cancel(ctx context.Context, resID, userID int) 
 
 	return nil
 }
+
+func (rr *ReservationRepository) HasActiveReservations(ctx context.Context, carID int) (bool, error) {
+	query := `select exists(
+					select 1
+					from reservations r
+					where r.car_id = $1
+					and r.status in ('active', 'planned')
+				)`
+	var executor sqlx.QueryerContext = rr.db
+	if tx := getTx(ctx); tx != nil {
+		executor = tx
+	}
+
+	var hasActive bool
+	err := sqlx.GetContext(ctx, executor, &hasActive, query, carID)
+
+	if err != nil {
+		return false, fmt.Errorf("repository.reservation.HasActiveReservations: %w", err)
+	}
+
+	return hasActive, nil
+}
