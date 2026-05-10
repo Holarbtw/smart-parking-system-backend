@@ -59,7 +59,8 @@ func (h *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
 			PlateNumber: c.PlateNumber,
 			Brand:       c.Brand,
 			Model:       c.Model,
-			IsDefault:   isDefault,
+			Color:       c.Color,
+			IsDefault:   &isDefault,
 		}
 	}
 
