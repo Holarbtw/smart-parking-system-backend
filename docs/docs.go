@@ -590,6 +590,73 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cars"
+                ],
+                "summary": "Update user's car data",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "car id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Car data",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.UpdateCarRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successfully updated user's car",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.CarHttp"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request: Invalid car id",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized: Missing or invalid token",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not found: Car not found or doesn't belong to user",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    }
+                }
             }
         },
         "/users/me/cars/{id}/default": {
@@ -837,6 +904,23 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "planned_end": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_adapters_http.UpdateCarRequest": {
+            "type": "object",
+            "properties": {
+                "brand": {
+                    "type": "string"
+                },
+                "color": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "plate_number": {
                     "type": "string"
                 }
             }

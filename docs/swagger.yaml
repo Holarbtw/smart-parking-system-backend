@@ -127,6 +127,17 @@ definitions:
       planned_end:
         type: string
     type: object
+  internal_adapters_http.UpdateCarRequest:
+    properties:
+      brand:
+        type: string
+      color:
+        type: string
+      model:
+        type: string
+      plate_number:
+        type: string
+    type: object
   internal_adapters_http.UpdateReservationRequest:
     properties:
       status:
@@ -605,6 +616,49 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Deletes user's car
+      tags:
+      - Cars
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: car id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Car data
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/internal_adapters_http.UpdateCarRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Successfully updated user's car
+          schema:
+            $ref: '#/definitions/internal_adapters_http.CarHttp'
+        "400":
+          description: 'Bad Request: Invalid car id'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "401":
+          description: 'Unauthorized: Missing or invalid token'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "404":
+          description: 'Not found: Car not found or doesn''t belong to user'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Update user's car data
       tags:
       - Cars
   /users/me/cars/{id}/default:
