@@ -70,3 +70,13 @@ func getAuthInfo(req *http.Request) (*domain.AuthContext, bool) {
 	auth, ok := req.Context().Value(authKey).(domain.AuthContext)
 	return &auth, ok
 }
+
+func mapUpdateCarToDomain(car UpdateCarRequest) *domain.CarUpdateDTO {
+	updateCar := &domain.CarUpdateDTO{
+		PlateNumber: car.PlateNumber,
+		Brand:       car.Brand,
+		Model:       car.Model,
+		Color:       car.Color,
+	}
+	return updateCar
+}

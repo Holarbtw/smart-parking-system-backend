@@ -32,4 +32,5 @@ type CarService interface {
 	Create(ctx context.Context, car domain.Car) (int, error)
 	MakeDefault(ctx context.Context, carID, userID int) error
 	Delete(ctx context.Context, carID, userID int) error
+	Update(ctx context.Context, newCar *domain.CarUpdateDTO) (*domain.Car, error)
 }

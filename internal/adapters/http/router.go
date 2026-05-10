@@ -48,6 +48,7 @@ func NewRouter(
 					r.Route("/{id}", func(r chi.Router) {
 						r.Patch("/default", carH.SetDefault)
 						r.Delete("/", carH.Delete)
+						r.Patch("/", carH.Update)
 					})
 				})
 			})

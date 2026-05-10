@@ -43,3 +43,10 @@ type CarRequest struct {
 	Model       string `json:"model"`
 	Color       string `json:"color"`
 }
+
+type UpdateCarRequest struct {
+	PlateNumber *string `json:"plate_number,omitempty"`
+	Brand       *string `json:"brand,omitempty"`
+	Model       *string `json:"model,omitempty"`
+	Color       *string `json:"color,omitempty"`
+}

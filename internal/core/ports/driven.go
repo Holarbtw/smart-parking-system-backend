@@ -25,6 +25,7 @@ type CarRepository interface {
 	GetByID(ctx context.Context, ID int) (*domain.Car, error)
 	GetByIDForUpdate(ctx context.Context, ID int) (*domain.Car, error)
 	SoftDelete(ctx context.Context, carID, userID int) error
+	Update(ctx context.Context, car *domain.Car) error
 }
 
 type ReservationRepository interface {

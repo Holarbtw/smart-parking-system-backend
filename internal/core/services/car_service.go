@@ -131,3 +131,52 @@ func (cs *CarService) Delete(ctx context.Context, carID, userID int) error {
 	}
 	return nil
 }
+
+func (cs *CarService) Update(ctx context.Context, newCar *domain.CarUpdateDTO) (*domain.Car, error) {
+	var newCarData *domain.Car
+	err := cs.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
+		car, err := cs.carRepo.GetByIDForUpdate(ctx, newCar.ID)
+		if err != nil {
+			return err
+		}
+
+		if car.UserID != newCar.UserID {
+			slog.Warn("unauthorized update car attempt",
+				"car_id", car.ID,
+				"request_user_id", newCar.UserID,
+				"actual_owner_id", car.UserID)
+			return domain.ErrCarNotFound
+		}
+
+		if newCar.PlateNumber != nil {
+			car.PlateNumber = NormalizePlateNumber(*newCar.PlateNumber)
+		}
+
+		if newCar.Brand != nil {
+			car.Brand = *newCar.Brand
+		}
+
+		if newCar.Model != nil {
+			car.Model = *newCar.Model
+		}
+
+		if newCar.Color != nil {
+			car.Color = *newCar.Color
+		}
+
+		err = cs.carRepo.Update(ctx, car)
+		if err != nil {
+			return err
+		}
+
+		newCarData = car
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, fmt.Errorf("service.car.Update: %w", err)
+	}
+
+	return newCarData, nil
+}

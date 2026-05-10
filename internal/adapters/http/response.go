@@ -54,7 +54,7 @@ type CarHttp struct {
 	Brand       string `json:"brand,omitempty"`
 	Model       string `json:"model,omitempty"`
 	Color       string `json:"color,omitempty"`
-	IsDefault   bool   `json:"is_default"`
+	IsDefault   *bool  `json:"is_default,omitempty"`
 }
 
 type SpotReservationHttp struct {

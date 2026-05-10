@@ -78,7 +78,7 @@ func (cr *CarRepository) Create(ctx context.Context, car domain.Car) (int, error
 		if errors.As(err, &pgErr) {
 			switch pgErr.Code {
 			case "23505":
-				if pgErr.ConstraintName == "uq_cars_plate" {
+				if pgErr.ConstraintName == "unique_active_plate_number" {
 					return 0, domain.ErrLicensePlateExists
 				}
 			case "23514":
@@ -171,6 +171,57 @@ func (cr *CarRepository) SoftDelete(ctx context.Context, carID, userID int) erro
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
 		return fmt.Errorf("repository.car.SoftDelete: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return domain.ErrCarNotFound
+	}
+
+	return nil
+}
+
+// Может работать внутри транзакции
+func (cr *CarRepository) Update(ctx context.Context, car *domain.Car) error {
+	query := `update cars
+					set plate_number = $1, brand = $2, model = $3, color = $4
+					where id = $5 and user_id = $6 and deleted_at is null`
+
+	var exec sqlx.ExtContext = cr.db
+	if tx := getTx(ctx); tx != nil {
+		exec = tx
+	}
+
+	result, err := exec.ExecContext(ctx, query,
+		car.PlateNumber,
+		car.Brand,
+		car.Model,
+		car.Color,
+		car.ID,
+		car.UserID,
+	)
+
+	var pgErr *pgconn.PgError
+	if err != nil {
+		if errors.As(err, &pgErr) {
+			switch pgErr.Code {
+			case "23505":
+				if pgErr.ConstraintName == "unique_active_plate_number" {
+					return domain.ErrLicensePlateExists
+				}
+			case "23514":
+				switch pgErr.ConstraintName {
+				case "chk_cars_plate_fmt":
+					return domain.ErrInvalidLicensePlateFormat
+				}
+			}
+		}
+		return fmt.Errorf("repository.car.Update: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+
+	if err != nil {
+		return fmt.Errorf("repository.car.Update: %w", err)
 	}
 
 	if rowsAffected == 0 {
