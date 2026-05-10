@@ -40,7 +40,7 @@ func (cr *CarRepository) GetByUserID(ctx context.Context, userID int) ([]domain.
 						c.model,
 						c.color
 					from cars c
-					where c.user_id = $1`
+					where c.user_id = $1 and c.deleted_at is null`
 	var carsRow []carRow
 
 	err := cr.db.SelectContext(ctx, &carsRow, query, userID)
@@ -102,7 +102,7 @@ func (cr *CarRepository) GetByID(ctx context.Context, ID int) (*domain.Car, erro
 						c.model,
 						c.color
 					from cars c
-					where c.id = $1`
+					where c.id = $1 and c.deleted_at is null`
 	var executor sqlx.QueryerContext = cr.db
 	if tx := getTx(ctx); tx != nil {
 		executor = tx
