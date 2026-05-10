@@ -186,7 +186,7 @@ func (rr *ReservationRepository) GetByFilter(ctx context.Context, filter domain.
 	return res, nil
 }
 
-func (rr *ReservationRepository) GetByID(ctx context.Context, ID int) (*domain.ReservationInfo, error) {
+func (rr *ReservationRepository) GetByIDForUpdate(ctx context.Context, ID int) (*domain.ReservationInfo, error) {
 	query := `select
 						r.id,
 						r.user_id,

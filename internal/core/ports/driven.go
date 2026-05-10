@@ -23,6 +23,7 @@ type CarRepository interface {
 	GetByUserID(ctx context.Context, userID int) ([]domain.Car, error)
 	Create(ctx context.Context, car domain.Car) (int, error)
 	GetByID(ctx context.Context, ID int) (*domain.Car, error)
+	GetByIDForUpdate(ctx context.Context, ID int) (*domain.Car, error)
 	SoftDelete(ctx context.Context, carID, userID int) error
 }
 
@@ -31,7 +32,7 @@ type ReservationRepository interface {
 	HasOverlapping(ctx context.Context, userID int, start, end time.Time) (int, error)
 	Create(ctx context.Context, res *domain.Reservation) (int, error)
 	GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error)
-	GetByID(ctx context.Context, ID int) (*domain.ReservationInfo, error)
+	GetByIDForUpdate(ctx context.Context, ID int) (*domain.ReservationInfo, error)
 	ConfirmReservation(ctx context.Context, resID, userID int, start *time.Time) error
 	IsSpotOccupied(ctx context.Context, ID int) (bool, error)
 	CheckOut(ctx context.Context, resID, userID int, end *time.Time) error

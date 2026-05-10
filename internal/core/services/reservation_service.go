@@ -163,7 +163,7 @@ func (rs *ReservationService) Confirm(ctx context.Context, resID, userID int) (s
 	var spotLabel string
 
 	err := rs.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
-		reservation, err := rs.reservationRepository.GetByID(ctx, resID)
+		reservation, err := rs.reservationRepository.GetByIDForUpdate(ctx, resID)
 
 		if err != nil {
 			return fmt.Errorf("service.reservation.Confirm: %w", err)
@@ -214,7 +214,7 @@ func (rs *ReservationService) CheckOut(ctx context.Context, resID, userID int) (
 	var spotLabel string
 
 	err := rs.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
-		reservation, err := rs.reservationRepository.GetByID(ctx, resID)
+		reservation, err := rs.reservationRepository.GetByIDForUpdate(ctx, resID)
 
 		if err != nil {
 			return fmt.Errorf("service.reservation.CheckOut: %w", err)
@@ -250,7 +250,7 @@ func (rs *ReservationService) checkCarOwnership(userCars []domain.Car, targetID 
 
 func (rs *ReservationService) Cancel(ctx context.Context, resID, userID int) error {
 	return rs.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
-		reservation, err := rs.reservationRepository.GetByID(ctx, resID)
+		reservation, err := rs.reservationRepository.GetByIDForUpdate(ctx, resID)
 
 		if err != nil {
 			return fmt.Errorf("service.reservation.Cancel: %w", err)

@@ -124,6 +124,36 @@ func (cr *CarRepository) GetByID(ctx context.Context, ID int) (*domain.Car, erro
 }
 
 // Может работать внутри транзакции
+func (cr *CarRepository) GetByIDForUpdate(ctx context.Context, ID int) (*domain.Car, error) {
+	query := `select 
+						c.id,
+						c.user_id,
+						c.plate_number,
+						c.brand,
+						c.model,
+						c.color
+					from cars c
+					where c.id = $1 and c.deleted_at is null for update`
+	var executor sqlx.QueryerContext = cr.db
+	if tx := getTx(ctx); tx != nil {
+		executor = tx
+	}
+
+	var row carRow
+	err := sqlx.GetContext(ctx, executor, &row, query, ID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrCarNotFound
+		}
+		return nil, fmt.Errorf("repository.car.GetByID: %w", err)
+	}
+
+	car := mapRowToCar(row)
+
+	return &car, nil
+}
+
+// Может работать внутри транзакции
 func (cr *CarRepository) SoftDelete(ctx context.Context, carID, userID int) error {
 	query := `update cars
 					set deleted_at = now()
