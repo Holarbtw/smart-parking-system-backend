@@ -118,7 +118,7 @@ func (ur *UserRepository) GetByLogin(ctx context.Context, login string) (*domain
 	return userData, nil
 }
 
-func (ur *UserRepository) SetDefaultCar(ctx context.Context, userID, newCarID int) error {
+func (ur *UserRepository) SetDefaultCar(ctx context.Context, userID int, newCarID *int) error {
 	query := `update users
 					set default_car_id = $1
 					where id = $2`

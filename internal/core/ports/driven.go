@@ -16,13 +16,14 @@ type SpotRepository interface {
 type UserRepository interface {
 	GetByID(ctx context.Context, userID int) (*domain.User, error)
 	GetByLogin(ctx context.Context, login string) (*domain.User, error)
-	SetDefaultCar(ctx context.Context, userID, newCarID int) error
+	SetDefaultCar(ctx context.Context, userID int, newCarID *int) error
 }
 
 type CarRepository interface {
 	GetByUserID(ctx context.Context, userID int) ([]domain.Car, error)
 	Create(ctx context.Context, car domain.Car) (int, error)
 	GetByID(ctx context.Context, ID int) (*domain.Car, error)
+	SoftDelete(ctx context.Context, carID, userID int) error
 }
 
 type ReservationRepository interface {
@@ -35,6 +36,7 @@ type ReservationRepository interface {
 	IsSpotOccupied(ctx context.Context, ID int) (bool, error)
 	CheckOut(ctx context.Context, resID, userID int, end *time.Time) error
 	Cancel(ctx context.Context, resID, userID int) error
+	HasActiveReservations(ctx context.Context, carID int) (bool, error)
 }
 
 type TxManager interface {

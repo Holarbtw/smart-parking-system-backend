@@ -50,4 +50,5 @@ var (
 	ErrSpotOccupied                  = ClientError{Message: "this spot is still occupied", StatusCode: http.StatusConflict}
 	ErrStateConflict                 = ClientError{Message: "reservation state conflict: status changed or record deleted during update", StatusCode: http.StatusConflict}
 	ErrLicensePlateExists            = ClientError{Message: "car with this plate number already exists", StatusCode: http.StatusConflict}
+	ErrCarHasActiveReservations      = ClientError{Message: "car has active reservations", StatusCode: http.StatusConflict}
 )

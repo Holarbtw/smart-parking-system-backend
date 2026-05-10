@@ -61,7 +61,7 @@ func main() {
 	userService := services.NewUserService(userRepo, carRepo)
 	parkingService := services.NewParkingService(spotRepo)
 	reservationService := services.NewReservationService(resRepo, spotRepo, userRepo, carRepo, txManger)
-	carService := services.NewCarService(txManger, userRepo, carRepo)
+	carService := services.NewCarService(txManger, userRepo, carRepo, resRepo)
 	authService := services.NewAuthService(userRepo, cfg.JWTSecret, tokenTTL)
 
 	parkingHandler := httpHandlers.NewParkingHandler(parkingService)

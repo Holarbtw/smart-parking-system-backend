@@ -45,7 +45,10 @@ func NewRouter(
 				r.Get("/", userH.GetMe)
 				r.Route("/cars", func(r chi.Router) {
 					r.Post("/", carH.Create)
-					r.Patch("/{id}/default", carH.SetDefault)
+					r.Route("/{id}", func(r chi.Router) {
+						r.Patch("/default", carH.SetDefault)
+						r.Delete("/", carH.Delete)
+					})
 				})
 			})
 		})

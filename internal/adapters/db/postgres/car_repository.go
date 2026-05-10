@@ -93,6 +93,7 @@ func (cr *CarRepository) Create(ctx context.Context, car domain.Car) (int, error
 	return id, nil
 }
 
+// Может работать внутри транзакции
 func (cr *CarRepository) GetByID(ctx context.Context, ID int) (*domain.Car, error) {
 	query := `select 
 						c.id,
@@ -120,4 +121,31 @@ func (cr *CarRepository) GetByID(ctx context.Context, ID int) (*domain.Car, erro
 	car := mapRowToCar(row)
 
 	return &car, nil
+}
+
+// Может работать внутри транзакции
+func (cr *CarRepository) SoftDelete(ctx context.Context, carID, userID int) error {
+	query := `update cars
+					set deleted_at = now()
+					where id = $1 and user_id = $2 and deleted_at is null`
+	var exec sqlx.ExtContext = cr.db
+	if tx := getTx(ctx); tx != nil {
+		exec = tx
+	}
+
+	result, err := exec.ExecContext(ctx, query, carID, userID)
+	if err != nil {
+		return fmt.Errorf("repository.car.SoftDelete: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("repository.car.SoftDelete: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return domain.ErrCarNotFound
+	}
+
+	return nil
 }
