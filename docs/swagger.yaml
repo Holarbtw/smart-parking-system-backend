@@ -143,6 +143,15 @@ definitions:
       status:
         $ref: '#/definitions/smart-parking-system_internal_domain.ReservationStatus'
     type: object
+  internal_adapters_http.UpdateUserRequest:
+    properties:
+      email:
+        type: string
+      has_remote:
+        type: boolean
+      phone_number:
+        type: string
+    type: object
   internal_adapters_http.UserHttp:
     properties:
       category:
@@ -537,6 +546,48 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Get current user profile
+      tags:
+      - Users
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: New user data
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/internal_adapters_http.UpdateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_adapters_http.UserHttp'
+        "400":
+          description: 'Bad Request: Invalid email, phone number, malformed json'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "401":
+          description: 'Unauthorized: Missing or invalid token'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "404":
+          description: 'Not found: User not found'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "409":
+          description: 'Conflict: Such email already exists'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Update user's data
       tags:
       - Users
   /users/me/cars:
