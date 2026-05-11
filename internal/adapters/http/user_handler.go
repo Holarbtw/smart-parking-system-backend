@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"smart-parking-system/internal/core/ports"
+	"strings"
 )
 
 type UserHandler struct {
@@ -20,7 +21,7 @@ func NewUserHandler(userService ports.UserService) *UserHandler {
 // @Security ApiKeyAuth
 // @Success 200 {object} UserMeResponse
 // @Router /users/me [get]
-func (h *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
+func (handler *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
 
 	auth, ok := getAuthInfo(req)
 	if !ok {
@@ -30,7 +31,7 @@ func (h *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
 
 	userID := auth.UserID
 
-	user, cars, err := h.service.GetMyProfile(req.Context(), userID)
+	user, cars, err := handler.service.GetMyProfile(req.Context(), userID)
 	if err != nil {
 		handleDetailedError(w, req, err)
 		return
@@ -65,5 +66,57 @@ func (h *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(resp)
+}
+
+// @Summary Update user's data
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param input body UpdateUserRequest true "New user data"
+// @Success 200 {object} UserHttp
+// @Failure 400 {object} ErrorResponse "Bad Request: Invalid email, phone number, malformed json"
+// @Failure 401 {object} ErrorResponse "Unauthorized: Missing or invalid token"
+// @Failure 404 {object} ErrorResponse "Not found: User not found"
+// @Failure 409 {object} ErrorResponse "Conflict: Such email already exists"
+// @Failure 500 {object} ErrorResponse "Internal server error"
+// @Router /users/me [patch]
+func (handler *UserHandler) Update(w http.ResponseWriter, req *http.Request) {
+	if !strings.HasPrefix(req.Header.Get("Content-Type"), "application/json") {
+		errorJSON(w, "invalid content type", http.StatusBadRequest)
+		return
+	}
+
+	defer req.Body.Close()
+
+	var updateUser UpdateUserRequest
+
+	err := json.NewDecoder(req.Body).Decode(&updateUser)
+	if err != nil {
+		errorJSON(w, "malformed json", http.StatusBadRequest)
+		return
+	}
+
+	authInfo, ok := getAuthInfo(req)
+	if !ok {
+		errorJSON(w, "invalid or missing token", http.StatusUnauthorized)
+		return
+	}
+
+	user := mapUpdateUserToDomain(updateUser)
+	user.ID = authInfo.UserID
+
+	updatedUser, err := handler.service.Update(req.Context(), user)
+	if err != nil {
+		handleDetailedError(w, req, err)
+		return
+	}
+
+	response := mapUserToResponse(updatedUser)
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
 }

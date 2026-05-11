@@ -17,6 +17,8 @@ type UserRepository interface {
 	GetByID(ctx context.Context, userID int) (*domain.User, error)
 	GetByLogin(ctx context.Context, login string) (*domain.User, error)
 	SetDefaultCar(ctx context.Context, userID int, newCarID *int) error
+	GetByIDForUpdate(ctx context.Context, userID int) (*domain.User, error)
+	Update(ctx context.Context, user *domain.User) error
 }
 
 type CarRepository interface {

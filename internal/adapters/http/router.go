@@ -42,6 +42,7 @@ func NewRouter(
 		r.Route("/users", func(r chi.Router) {
 			r.Use(authMiddleware)
 			r.Route("/me", func(r chi.Router) {
+				r.Patch("/", userH.Update)
 				r.Get("/", userH.GetMe)
 				r.Route("/cars", func(r chi.Router) {
 					r.Post("/", carH.Create)

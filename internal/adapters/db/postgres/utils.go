@@ -82,7 +82,7 @@ func mapRowToReservationInfo(row resInfoRow) domain.ReservationInfo {
 	res := domain.ReservationInfo{
 		Reservation: domain.Reservation{
 			ID:           row.ID,
-			SpotID: row.SpotID,
+			SpotID:       row.SpotID,
 			CarID:        row.CarID,
 			UserID:       row.UserID,
 			Status:       row.Status,

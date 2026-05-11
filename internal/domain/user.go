@@ -31,3 +31,10 @@ type User struct {
 	DefaultCarID *int
 	CreatedAt    time.Time
 }
+
+type UserUpdateDTO struct {
+	ID          int
+	PhoneNumber *string
+	Email       *string
+	HasRemote   *bool
+}

@@ -50,3 +50,9 @@ type UpdateCarRequest struct {
 	Model       *string `json:"model,omitempty"`
 	Color       *string `json:"color,omitempty"`
 }
+
+type UpdateUserRequest struct {
+	PhoneNumber *string `json:"phone_number,omitempty"`
+	Email       *string `json:"email,omitempty"`
+	HasRemote   *bool   `json:"has_remote,omitempty"`
+}

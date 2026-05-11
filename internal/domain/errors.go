@@ -23,6 +23,8 @@ var (
 	ErrInvalidReservationStatus  = ClientError{Message: "invalid reservations status", StatusCode: http.StatusBadRequest}
 	ErrReservationNotStarted     = ClientError{Message: "this reservation hasn't started yet", StatusCode: http.StatusBadRequest}
 	ErrInvalidLicensePlateFormat = ClientError{Message: "invalid plate number format", StatusCode: http.StatusBadRequest}
+	ErrInvalidEmailAddress       = ClientError{Message: "invalid email address", StatusCode: http.StatusBadRequest}
+	ErrInvalidPhoneNumber        = ClientError{Message: "invalid phone number", StatusCode: http.StatusBadRequest}
 
 	// 401 Unauthorized
 	ErrInvalidCredentials = ClientError{Message: "invalid login or password", StatusCode: http.StatusUnauthorized}
@@ -51,4 +53,5 @@ var (
 	ErrStateConflict                 = ClientError{Message: "reservation state conflict: status changed or record deleted during update", StatusCode: http.StatusConflict}
 	ErrLicensePlateExists            = ClientError{Message: "car with this plate number already exists", StatusCode: http.StatusConflict}
 	ErrCarHasActiveReservations      = ClientError{Message: "car has active reservations", StatusCode: http.StatusConflict}
+	ErrEmailAlreadyExists            = ClientError{Message: "this email address already exists", StatusCode: http.StatusConflict}
 )

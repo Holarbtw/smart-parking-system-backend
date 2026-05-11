@@ -80,3 +80,26 @@ func mapUpdateCarToDomain(car UpdateCarRequest) *domain.CarUpdateDTO {
 	}
 	return updateCar
 }
+
+func mapUpdateUserToDomain(user UpdateUserRequest) *domain.UserUpdateDTO {
+	updateUser := &domain.UserUpdateDTO{
+		PhoneNumber: user.PhoneNumber,
+		Email:       user.Email,
+		HasRemote:   user.HasRemote,
+	}
+	return updateUser
+}
+
+func mapUserToResponse(user *domain.User) *UserHttp {
+	response := &UserHttp{
+		ID:          user.ID,
+		Login:       user.Login,
+		FirstName:   user.FirstName,
+		LastName:    user.LastName,
+		Email:       user.Email,
+		PhoneNumber: user.PhoneNumber,
+		Category:    string(user.Category),
+		HasRemote:   user.HasRemote,
+	}
+	return response
+}

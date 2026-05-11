@@ -1,6 +1,14 @@
 package services
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
+
+var (
+	phoneCleanRegex = regexp.MustCompile(`[^\d\+]`)
+	phoneValidRegex = regexp.MustCompile(`^\+[1-9]\d{1,14}$`)
+)
 
 // приводит госномер к стандарту(русские буквы)
 func NormalizePlateNumber(plate string) string {
@@ -22,4 +30,22 @@ func NormalizePlateNumber(plate string) string {
 	)
 
 	return replacer.Replace(plate)
+}
+
+func NormalizePhone(phone string) string {
+	clean := phoneCleanRegex.ReplaceAllString(phone, "")
+
+	if strings.HasPrefix(clean, "8") {
+		clean = "+7" + strings.TrimPrefix(clean, "8")
+	}
+
+	if strings.HasPrefix(clean, "7") {
+		clean = "+" + clean
+	}
+
+	return clean
+}
+
+func IsValidPhoneNumber(phone string) bool {
+	return phoneValidRegex.MatchString(phone)
 }

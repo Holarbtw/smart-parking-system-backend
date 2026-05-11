@@ -58,7 +58,7 @@ func main() {
 	resRepo := postgres.NewReservationRepository(db)
 	txManger := postgres.NewTransactionManager(db)
 
-	userService := services.NewUserService(userRepo, carRepo)
+	userService := services.NewUserService(userRepo, carRepo, txManger)
 	parkingService := services.NewParkingService(spotRepo)
 	reservationService := services.NewReservationService(resRepo, spotRepo, userRepo, carRepo, txManger)
 	carService := services.NewCarService(txManger, userRepo, carRepo, resRepo)

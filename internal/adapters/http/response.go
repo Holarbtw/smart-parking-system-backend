@@ -38,12 +38,12 @@ type UserMeResponse struct {
 type UserHttp struct {
 	ID          int             `json:"user_id"`
 	Login       string          `json:"login"`
-	Role        domain.UserRole `json:"role"`
+	Role        domain.UserRole `json:"role,omitempty"`
 	FirstName   string          `json:"first_name"`
 	LastName    string          `json:"last_name"`
 	Email       string          `json:"email,omitempty"`
 	PhoneNumber string          `json:"phone_number,omitempty"`
-	CenterID    int             `json:"center_id"`
+	CenterID    int             `json:"center_id,omitempty"`
 	Category    string          `json:"category"`
 	HasRemote   bool            `json:"has_remote"`
 }

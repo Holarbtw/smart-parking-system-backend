@@ -13,6 +13,7 @@ type ParkingService interface {
 
 type UserService interface {
 	GetMyProfile(ctx context.Context, userID int) (*domain.User, []domain.Car, error)
+	Update(ctx context.Context, user *domain.UserUpdateDTO) (*domain.User, error)
 }
 
 type ReservationService interface {
