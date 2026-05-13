@@ -41,6 +41,8 @@ type ReservationRepository interface {
 	CheckOut(ctx context.Context, resID, userID int, end *time.Time) error
 	Cancel(ctx context.Context, resID, userID int) error
 	HasActiveReservations(ctx context.Context, carID int) (bool, error)
+	CanExtend(ctx context.Context, res *domain.Reservation) (bool, error)
+	Extend(ctx context.Context, ID int, newEndTime time.Time) error
 }
 
 type TxManager interface {

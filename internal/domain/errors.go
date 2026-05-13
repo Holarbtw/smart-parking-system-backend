@@ -31,11 +31,12 @@ var (
 	ErrInvalidToken       = ClientError{Message: "invalid token", StatusCode: http.StatusUnauthorized}
 
 	// 403 Forbidden
-	ErrNoAccessToSpot           = ClientError{Message: "you don't have access to this spot", StatusCode: http.StatusForbidden}
-	ErrUserFromDifferentCenter  = ClientError{Message: "user from different business center", StatusCode: http.StatusForbidden}
-	ErrReservationOwnerMismatch = ClientError{Message: "this reservation belongs to another user", StatusCode: http.StatusForbidden}
-	ErrCarNotOwnedByUser        = ClientError{Message: "this car does not belong to the user", StatusCode: http.StatusForbidden}
-	ErrReservationLimitExceeded = ClientError{Message: "you exceeded daily reservation limit", StatusCode: http.StatusForbidden}
+	ErrNoAccessToSpot            = ClientError{Message: "you don't have access to this spot", StatusCode: http.StatusForbidden}
+	ErrUserFromDifferentCenter   = ClientError{Message: "user from different business center", StatusCode: http.StatusForbidden}
+	ErrReservationOwnerMismatch  = ClientError{Message: "this reservation belongs to another user", StatusCode: http.StatusForbidden}
+	ErrCarNotOwnedByUser         = ClientError{Message: "this car does not belong to the user", StatusCode: http.StatusForbidden}
+	ErrReservationLimitExceeded  = ClientError{Message: "you exceeded daily reservation limit", StatusCode: http.StatusForbidden}
+	ErrResExtensionLimitExceeded = ClientError{Message: "you exceeded extension limit", StatusCode: http.StatusForbidden}
 
 	// 404 Not Found
 	ErrSpotNotFound             = ClientError{Message: "parking spot not found", StatusCode: http.StatusNotFound}
@@ -54,4 +55,5 @@ var (
 	ErrLicensePlateExists            = ClientError{Message: "car with this plate number already exists", StatusCode: http.StatusConflict}
 	ErrCarHasActiveReservations      = ClientError{Message: "car has active reservations", StatusCode: http.StatusConflict}
 	ErrEmailAlreadyExists            = ClientError{Message: "this email address already exists", StatusCode: http.StatusConflict}
+	ErrSpotAlreadyBooked             = ClientError{Message: "spot is already booked for the requested time", StatusCode: http.StatusConflict}
 )

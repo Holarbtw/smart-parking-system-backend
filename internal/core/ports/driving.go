@@ -3,6 +3,7 @@ package ports
 import (
 	"context"
 	"smart-parking-system/internal/domain"
+	"time"
 )
 
 type ParkingService interface {
@@ -22,6 +23,7 @@ type ReservationService interface {
 	Confirm(ctx context.Context, resID int, userID int) (string, error)
 	CheckOut(ctx context.Context, resID int, userID int) (string, error)
 	Cancel(ctx context.Context, resID, userID int) error
+	Extend(ctx context.Context, resID, userID int) (*time.Time, error)
 }
 
 type AuthService interface {

@@ -17,8 +17,9 @@ const defaultParkingLimit = 12
 
 // Нужно добавить максимум для интервала брони и количество броней пользователя
 
-// За сколько минут до начала брони человек может заехать?
-const timeBeforeReservation = 5
+const timeBeforeReservation = 5 // минуты
+const extensionTime = 30        // минуты
+const maxExtensionCount = 1
 
 type ReservationService struct {
 	txManager             ports.TxManager
@@ -270,4 +271,62 @@ func (rs *ReservationService) Cancel(ctx context.Context, resID, userID int) err
 
 		return rs.reservationRepository.Cancel(ctx, resID, userID)
 	})
+}
+
+func (rs *ReservationService) Extend(ctx context.Context, resID, userID int) (*time.Time, error) {
+	var newEndTime *time.Time
+	err := rs.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
+		reservation, err := rs.reservationRepository.GetByIDForUpdate(ctx, resID)
+
+		if err != nil {
+			return err
+		}
+
+		if reservation.UserID != userID {
+			slog.Warn("unauthorized extend attempt",
+				"reservation_id", resID,
+				"request_user_id", userID,
+				"actual_owner_id", reservation.UserID)
+			return domain.ErrReservationOwnerMismatch
+		}
+
+		if reservation.Type != domain.ResTypeHold {
+			return domain.ErrInvalidResType
+		}
+
+		if reservation.Status != domain.ResStatusPlanned {
+			return domain.ErrInvalidReservationStatus
+		}
+
+		if reservation.ExtensionCount >= maxExtensionCount {
+			return domain.ErrResExtensionLimitExceeded
+		}
+
+		reservation.PlannedEnd = reservation.PlannedEnd.Add(extensionTime * time.Minute)
+
+		canExtend, err := rs.reservationRepository.CanExtend(ctx, &reservation.Reservation)
+
+		if err != nil {
+			return err
+		}
+
+		if !canExtend {
+			return domain.ErrSpotAlreadyBooked
+		}
+
+		err = rs.reservationRepository.Extend(ctx, resID, reservation.PlannedEnd)
+
+		if err != nil {
+			return err
+		}
+
+		newEndTime = &reservation.PlannedEnd
+		return nil
+	})
+
+	if err != nil {
+		return nil, fmt.Errorf("service.reservation.Extend: %w", err)
+	}
+
+	return newEndTime, nil
 }

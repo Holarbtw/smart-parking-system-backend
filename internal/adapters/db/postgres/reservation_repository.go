@@ -15,30 +15,32 @@ import (
 )
 
 type resInfoRow struct {
-	ID           int                      `db:"id"`
-	SpotID       int                      `db:"spot_id"`
-	SpotLabel    string                   `db:"label"`
-	UserID       int                      `db:"user_id"`
-	CarID        int                      `db:"car_id"`
-	Status       domain.ReservationStatus `db:"status"`
-	Type         domain.ReservationType   `db:"res_type"`
-	PlannedStart time.Time                `db:"planned_start"`
-	PlannedEnd   time.Time                `db:"planned_end"`
-	ActualStart  *time.Time               `db:"actual_start"`
-	ActualEnd    *time.Time               `db:"actual_end"`
-	CreatedAt    time.Time                `db:"created_at"`
+	ID             int                      `db:"id"`
+	SpotID         int                      `db:"spot_id"`
+	SpotLabel      string                   `db:"label"`
+	UserID         int                      `db:"user_id"`
+	CarID          int                      `db:"car_id"`
+	Status         domain.ReservationStatus `db:"status"`
+	Type           domain.ReservationType   `db:"res_type"`
+	PlannedStart   time.Time                `db:"planned_start"`
+	PlannedEnd     time.Time                `db:"planned_end"`
+	ActualStart    *time.Time               `db:"actual_start"`
+	ActualEnd      *time.Time               `db:"actual_end"`
+	CreatedAt      time.Time                `db:"created_at"`
+	ExtensionCount int                      `db:"extension_count"`
 }
 
 type resRow struct {
-	ID           int                      `db:"id"`
-	SpotID       int                      `db:"spot_id"`
-	CarID        int                      `db:"car_id"`
-	Status       domain.ReservationStatus `db:"status"`
-	Type         domain.ReservationType   `db:"res_type"`
-	PlannedStart time.Time                `db:"planned_start"`
-	PlannedEnd   time.Time                `db:"planned_end"`
-	ActualStart  *time.Time               `db:"actual_start"`
-	ActualEnd    *time.Time               `db:"actual_end"`
+	ID             int                      `db:"id"`
+	SpotID         int                      `db:"spot_id"`
+	CarID          int                      `db:"car_id"`
+	Status         domain.ReservationStatus `db:"status"`
+	Type           domain.ReservationType   `db:"res_type"`
+	PlannedStart   time.Time                `db:"planned_start"`
+	PlannedEnd     time.Time                `db:"planned_end"`
+	ActualStart    *time.Time               `db:"actual_start"`
+	ActualEnd      *time.Time               `db:"actual_end"`
+	ExtensionCount int                      `db:"extension_count"`
 }
 
 type ReservationRepository struct {
@@ -198,7 +200,8 @@ func (rr *ReservationRepository) GetByIDForUpdate(ctx context.Context, ID int) (
 						r.planned_start,
 						r.planned_end,
 						r.actual_start,
-						r.actual_end
+						r.actual_end,
+						r.extension_count
 					from reservations r join parking_spots ps on r.spot_id = ps.id
 					where r.id = $1 for update of r`
 	var row resInfoRow
@@ -350,4 +353,63 @@ func (rr *ReservationRepository) HasActiveReservations(ctx context.Context, carI
 	}
 
 	return hasActive, nil
+}
+
+func (rr *ReservationRepository) CanExtend(ctx context.Context, res *domain.Reservation) (bool, error) {
+	query := `select r.id
+					from reservations r
+					where r.spot_id = $1 
+						and r.id != $2
+						and r.status in ('planned', 'active')
+						and r.planned_start < $4
+						and r.planned_end > $3
+					limit 1;`
+	var executor sqlx.QueryerContext = rr.db
+	if tx := getTx(ctx); tx != nil {
+		executor = tx
+	}
+	var id int
+	err := sqlx.GetContext(ctx, executor, &id, query,
+		res.SpotID,
+		res.ID,
+		res.PlannedStart,
+		res.PlannedEnd,
+	)
+
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return true, nil
+		}
+		return false, fmt.Errorf("repository.reservation.CanExtend check: %w", err)
+	}
+
+	return false, nil
+}
+
+func (rr *ReservationRepository) Extend(ctx context.Context, ID int, newEndTime time.Time) error {
+	query := `update reservations
+					set extension_count = extension_count + 1,
+						planned_end = $2
+					where id = $1`
+
+	var exec sqlx.ExtContext = rr.db
+	if tx := getTx(ctx); tx != nil {
+		exec = tx
+	}
+
+	result, err := exec.ExecContext(ctx, query, ID, newEndTime)
+	if err != nil {
+		return fmt.Errorf("repository.reservation.Extend: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("repository.reservation.Extend: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return domain.ErrReservationNotFound
+	}
+
+	return nil
 }

@@ -20,17 +20,18 @@ const (
 )
 
 type Reservation struct {
-	ID           int
-	UserID       int
-	SpotID       int
-	CarID        int
-	Status       ReservationStatus
-	Type         ReservationType
-	PlannedStart time.Time
-	PlannedEnd   time.Time
-	ActualStart  *time.Time
-	ActualEnd    *time.Time
-	CreatedAt    time.Time
+	ID             int
+	UserID         int
+	SpotID         int
+	CarID          int
+	Status         ReservationStatus
+	Type           ReservationType
+	PlannedStart   time.Time
+	PlannedEnd     time.Time
+	ActualStart    *time.Time
+	ActualEnd      *time.Time
+	CreatedAt      time.Time
+	ExtensionCount int
 }
 
 type ReservationFilter struct {
