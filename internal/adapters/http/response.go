@@ -102,3 +102,7 @@ type ErrorResponse struct {
 type CarCreationResponse struct {
 	ID int `json:"car_id"`
 }
+
+type ExtensionResponse struct {
+	NewPlannedEnd time.Time `json:"new_planned_end"`
+}

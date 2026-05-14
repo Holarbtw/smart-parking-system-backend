@@ -37,7 +37,13 @@ func NewRouter(
 			r.Use(authMiddleware)
 			r.Post("/", reservationH.CreateReservation)
 			r.Get("/me", reservationH.GetMyReservations)
-			r.Patch("/{id}", reservationH.PatchReservation)
+			r.Route("/{id}", func(r chi.Router) {
+				r.Patch("/", reservationH.PatchReservation)
+				r.Route("/extend", func(r chi.Router) {
+					r.Post("/", reservationH.Extend)
+				})
+			})
+
 		})
 		r.Route("/users", func(r chi.Router) {
 			r.Use(authMiddleware)

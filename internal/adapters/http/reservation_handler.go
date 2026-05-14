@@ -260,3 +260,44 @@ func (handler *ReservationHandler) PatchReservation(w http.ResponseWriter, req *
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(response)
 }
+
+// @Summary Extends a 'hold' reservation
+// @Description Extends an active 'hold' reservation by a fixed duration. Can only be used once per reservation.
+// @Tags Reservations
+// @Produce json
+// @Security ApiKeyAuth
+// @Param id path int true "Reservation ID"
+// @Success 200 {object} ExtensionResponse "Reservation successfully extended, returns new end time"
+// @Failure 400 {object} ErrorResponse "Bad Request: Invalid reservation ID, type, or status"
+// @Failure 401 {object} ErrorResponse "Unauthorized: Invalid or missing token"
+// @Failure 403 {object} ErrorResponse "Forbidden: Not the owner or extension limit exceeded"
+// @Failure 404 {object} ErrorResponse "Not Found: Reservation not found"
+// @Failure 409 {object} ErrorResponse "Conflict: Spot is already booked for the requested time"
+// @Failure 500 {object} ErrorResponse "Internal server error"
+// @Router /reservations/{id}/extend [post]
+func (handler *ReservationHandler) Extend(w http.ResponseWriter, req *http.Request) {
+	idStr := chi.URLParam(req, "id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		errorJSON(w, "invalid reservation id format", http.StatusBadRequest)
+		return
+	}
+
+	authInfo, ok := getAuthInfo(req)
+	if !ok {
+		errorJSON(w, "invalid or missing token", http.StatusUnauthorized)
+		return
+	}
+
+	newEndTime, err := handler.reservationService.Extend(req.Context(), id, authInfo.UserID)
+	if err != nil {
+		handleDetailedError(w, req, err)
+		return
+	}
+
+	response := ExtensionResponse{NewPlannedEnd: *newEndTime}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
+}
