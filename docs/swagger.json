@@ -438,6 +438,76 @@
                 }
             }
         },
+        "/reservations/{id}/extend": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Extends an active 'hold' reservation by a fixed duration. Can only be used once per reservation.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Reservations"
+                ],
+                "summary": "Extends a 'hold' reservation",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Reservation ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Reservation successfully extended, returns new end time",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ExtensionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request: Invalid reservation ID, type, or status",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized: Invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden: Not the owner or extension limit exceeded",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found: Reservation not found",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict: Spot is already booked for the requested time",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/users/me": {
             "get": {
                 "security": [
@@ -828,6 +898,14 @@
                 "error": {
                     "type": "string",
                     "example": "error's text"
+                }
+            }
+        },
+        "internal_adapters_http.ExtensionResponse": {
+            "type": "object",
+            "properties": {
+                "new_planned_end": {
+                    "type": "string"
                 }
             }
         },
