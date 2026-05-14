@@ -33,6 +33,7 @@ type resInfoRow struct {
 type resRow struct {
 	ID             int                      `db:"id"`
 	SpotID         int                      `db:"spot_id"`
+	UserID         int                      `db:"user_id"`
 	CarID          int                      `db:"car_id"`
 	Status         domain.ReservationStatus `db:"status"`
 	Type           domain.ReservationType   `db:"res_type"`
@@ -405,6 +406,76 @@ func (rr *ReservationRepository) Extend(ctx context.Context, ID int, newEndTime 
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
 		return fmt.Errorf("repository.reservation.Extend: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return domain.ErrReservationNotFound
+	}
+
+	return nil
+}
+
+func (rr *ReservationRepository) GetExpiredIDs(ctx context.Context, now time.Time) ([]int, error) {
+	query := `select id from reservations 
+              where status = 'planned' 
+              and type in ('hold', 'schedule') 
+              and planned_end < $1`
+
+	var executor sqlx.QueryerContext = rr.db
+	if tx := getTx(ctx); tx != nil {
+		executor = tx
+	}
+
+	var ids []int
+	err := sqlx.SelectContext(ctx, executor, &ids, query, now)
+	if err != nil {
+		return nil, fmt.Errorf("repository.reservation.GetExpiredIDs: %w", err)
+	}
+
+	return ids, nil
+}
+
+func (rr *ReservationRepository) CountRecentNoShows(ctx context.Context, userID int, sinceTime time.Time) (int, error) {
+	query := `select count(*) from reservations 
+					where user_id = $1 
+					and status = 'no_show' 
+					and planned_start >= $2;`
+
+	var executor sqlx.QueryerContext = rr.db
+	if tx := getTx(ctx); tx != nil {
+		executor = tx
+	}
+
+	var count int
+
+	err := sqlx.GetContext(ctx, executor, &count, query, userID, sinceTime)
+	if err != nil {
+		return 0, fmt.Errorf("repository.reservation.CountRecentNoShows: %w", err)
+	}
+
+	return count, nil
+}
+
+func (rr *ReservationRepository) SetNoShow(ctx context.Context, ID int) error {
+	query := `update reservations
+					set status = 'no_show'
+					where id = $1`
+
+	var exec sqlx.ExtContext = rr.db
+	if tx := getTx(ctx); tx != nil {
+		exec = tx
+	}
+
+	result, err := exec.ExecContext(ctx, query, ID)
+
+	if err != nil {
+		return fmt.Errorf("repository.reservation.SetNoShow: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+
+	if err != nil {
+		return fmt.Errorf("repository.reservation.SetNoShow: %w", err)
 	}
 
 	if rowsAffected == 0 {

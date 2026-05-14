@@ -24,6 +24,7 @@ type ReservationService interface {
 	CheckOut(ctx context.Context, resID int, userID int) (string, error)
 	Cancel(ctx context.Context, resID, userID int) error
 	Extend(ctx context.Context, resID, userID int) (*time.Time, error)
+	ProcessExpiredReservations(ctx context.Context)
 }
 
 type AuthService interface {

@@ -43,6 +43,9 @@ type ReservationRepository interface {
 	HasActiveReservations(ctx context.Context, carID int) (bool, error)
 	CanExtend(ctx context.Context, res *domain.Reservation) (bool, error)
 	Extend(ctx context.Context, ID int, newEndTime time.Time) error
+	GetExpiredIDs(ctx context.Context, now time.Time) ([]int, error)
+	CountRecentNoShows(ctx context.Context, userID int, sinceTime time.Time) (int, error)
+	SetNoShow(ctx context.Context, ID int) error
 }
 
 type TxManager interface {

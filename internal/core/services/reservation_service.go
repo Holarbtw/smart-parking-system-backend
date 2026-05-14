@@ -14,6 +14,7 @@ const bookingFutureLimitDays = 3
 const clockSkewGracePeriod = 1 * time.Minute
 const minBookingTime = 1
 const defaultParkingLimit = 12
+const violationWindow = 30 * 24 * time.Hour
 
 // Нужно добавить максимум для интервала брони и количество броней пользователя
 
@@ -329,4 +330,44 @@ func (rs *ReservationService) Extend(ctx context.Context, resID, userID int) (*t
 	}
 
 	return newEndTime, nil
+}
+
+func (rs *ReservationService) ProcessExpiredReservations(ctx context.Context) {
+	now := time.Now()
+	ids, err := rs.reservationRepository.GetExpiredIDs(ctx, now)
+	if err != nil {
+		slog.Error("Failed to get expired reservations", "err", err)
+		return
+	}
+
+	for _, id := range ids {
+		err := rs.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
+			res, err := rs.reservationRepository.GetByIDForUpdate(ctx, id)
+			if err != nil {
+				return err
+			}
+
+			if res.Status != domain.ResStatusPlanned {
+				return nil
+			}
+
+			err = rs.reservationRepository.SetNoShow(ctx, id)
+
+			if err != nil {
+				return err
+			}
+
+			since := now.Add(-violationWindow)
+			_, err = rs.reservationRepository.CountRecentNoShows(ctx, res.UserID, since)
+			if err != nil {
+				return err
+			}
+
+			return nil
+		})
+
+		if err != nil {
+			slog.Error("Failed to process reservation no-show", "id", id, "err", err)
+		}
+	}
 }
