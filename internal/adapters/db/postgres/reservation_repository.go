@@ -418,7 +418,7 @@ func (rr *ReservationRepository) Extend(ctx context.Context, ID int, newEndTime 
 func (rr *ReservationRepository) GetExpiredIDs(ctx context.Context, now time.Time) ([]int, error) {
 	query := `select id from reservations 
               where status = 'planned' 
-              and type in ('hold', 'schedule') 
+              and res_type in ('hold', 'schedule') 
               and planned_end < $1`
 
 	var executor sqlx.QueryerContext = rr.db
