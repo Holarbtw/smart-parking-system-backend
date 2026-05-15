@@ -12,12 +12,15 @@ import (
 	httpHandlers "smart-parking-system/internal/adapters/http"
 	"smart-parking-system/internal/config"
 	"smart-parking-system/internal/core/services"
+	"smart-parking-system/internal/workers"
+	"sync"
 	"syscall"
 	"time"
 
+	_ "smart-parking-system/docs"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
-	_ "smart-parking-system/docs"
 )
 
 const tokenTTL = 8 * time.Hour
@@ -64,6 +67,8 @@ func main() {
 	carService := services.NewCarService(txManger, userRepo, carRepo, resRepo)
 	authService := services.NewAuthService(userRepo, cfg.JWTSecret, tokenTTL)
 
+	reservationWorker := workers.NewReservationWorker(reservationService)
+
 	parkingHandler := httpHandlers.NewParkingHandler(parkingService)
 	userHandler := httpHandlers.NewUserHandler(userService)
 	reservationHandler := httpHandlers.NewReservationHandler(reservationService)
@@ -79,6 +84,15 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	var wg sync.WaitGroup
+
+	wg.Add(1)
+
+	go func() {
+		defer wg.Done()
+		reservationWorker.Run(ctx)
+	}()
 
 	go func() {
 		slog.Info("server starting", "addr", srv.Addr)
@@ -97,4 +111,8 @@ func main() {
 		slog.Error("Server Shutdown Failed",
 			"err", err)
 	}
+
+	slog.Info("Waiting for background worker to finish...")
+	wg.Wait()
+	slog.Info("All background processes finished. Exiting.")
 }
