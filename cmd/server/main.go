@@ -60,12 +60,14 @@ func main() {
 	carRepo := postgres.NewCarRepository(db)
 	resRepo := postgres.NewReservationRepository(db)
 	txManger := postgres.NewTransactionManager(db)
+	bcRepo := postgres.NewBusinessCenterRepository(db)
 
 	userService := services.NewUserService(userRepo, carRepo, txManger)
 	parkingService := services.NewParkingService(spotRepo)
 	reservationService := services.NewReservationService(resRepo, spotRepo, userRepo, carRepo, txManger)
 	carService := services.NewCarService(txManger, userRepo, carRepo, resRepo)
 	authService := services.NewAuthService(userRepo, cfg.JWTSecret, tokenTTL)
+	bcService := services.NewBusinessCenterService(bcRepo)
 
 	reservationWorker := workers.NewReservationWorker(reservationService)
 
@@ -74,8 +76,9 @@ func main() {
 	reservationHandler := httpHandlers.NewReservationHandler(reservationService)
 	authHandler := httpHandlers.NewAuthHandler(authService)
 	carHandler := httpHandlers.NewCarHandler(carService)
+	adminHandler := httpHandlers.NewAdminHandler(bcService)
 
-	router := httpHandlers.NewRouter(parkingHandler, userHandler, reservationHandler, authHandler, carHandler)
+	router := httpHandlers.NewRouter(parkingHandler, userHandler, reservationHandler, authHandler, carHandler, adminHandler)
 
 	srv := &http.Server{
 		Addr:    ":8080",

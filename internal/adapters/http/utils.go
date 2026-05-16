@@ -103,3 +103,13 @@ func mapUserToResponse(user *domain.User) *UserHttp {
 	}
 	return response
 }
+
+func mapBCtoResponse(bc *domain.BusinessCenter) BusinessCenterHttp {
+	response := BusinessCenterHttp{
+		ID:       bc.ID,
+		Name:     bc.Name,
+		Address:  bc.Address,
+		TimeZone: bc.TimeZone,
+	}
+	return response
+}

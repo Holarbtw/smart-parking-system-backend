@@ -51,3 +51,7 @@ type ReservationRepository interface {
 type TxManager interface {
 	WithinTransaction(ctx context.Context, f func(ctx context.Context) error) error
 }
+
+type BusinessCenterRepository interface {
+	GetAll(ctx context.Context) ([]domain.BusinessCenter, error)
+}

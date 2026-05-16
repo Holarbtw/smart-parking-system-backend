@@ -106,3 +106,10 @@ type CarCreationResponse struct {
 type ExtensionResponse struct {
 	NewPlannedEnd time.Time `json:"new_planned_end"`
 }
+
+type BusinessCenterHttp struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Address  string `json:"address"`
+	TimeZone string `json:"timezone"`
+}

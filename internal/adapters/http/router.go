@@ -14,6 +14,7 @@ func NewRouter(
 	reservationH *ReservationHandler,
 	authH *AuthHandler,
 	carH *CarHandler,
+	adminH *AdminHandler,
 ) http.Handler {
 	r := chi.NewRouter()
 	authMiddleware := NewAuthMiddleware(authH.authService)
@@ -62,6 +63,12 @@ func NewRouter(
 		})
 		r.Route("/auth", func(r chi.Router) {
 			r.Post("/login", authH.Login)
+		})
+
+		r.Route("/admin", func(r chi.Router) {
+			r.Use(authMiddleware)
+			r.Use(AdminMiddleware)
+			r.Get("/business-centers", adminH.GetAllBC)
 		})
 	})
 

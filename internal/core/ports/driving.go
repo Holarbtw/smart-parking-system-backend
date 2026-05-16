@@ -38,3 +38,7 @@ type CarService interface {
 	Delete(ctx context.Context, carID, userID int) error
 	Update(ctx context.Context, newCar *domain.CarUpdateDTO) (*domain.Car, error)
 }
+
+type BusinessCenterService interface {
+	GetAll(ctx context.Context) ([]domain.BusinessCenter, error)
+}

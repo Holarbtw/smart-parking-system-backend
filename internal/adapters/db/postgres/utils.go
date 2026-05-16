@@ -113,3 +113,13 @@ func mapRowToReservation(row resRow) *domain.Reservation {
 	}
 	return res
 }
+
+func mapRowToBusinessCenter(row bcRow) domain.BusinessCenter {
+	bc := domain.BusinessCenter{
+		ID:       row.ID,
+		Name:     row.Name,
+		Address:  row.Address,
+		TimeZone: row.TimeZone,
+	}
+	return bc
+}
