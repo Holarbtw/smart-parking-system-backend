@@ -81,3 +81,20 @@ func NewAuthMiddleware(authService ports.AuthService) func(http.Handler) http.Ha
 		})
 	}
 }
+
+func AdminMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		authInfo, ok := getAuthInfo(req)
+		if !ok {
+			errorJSON(w, "invalid or missing token", http.StatusUnauthorized)
+			return
+		}
+
+		if authInfo.Role != domain.RoleAdmin {
+			errorJSON(w, "forbidden", http.StatusForbidden)
+			return
+		}
+
+		next.ServeHTTP(w, req)
+	})
+}
