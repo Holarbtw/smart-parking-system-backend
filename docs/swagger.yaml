@@ -1,5 +1,16 @@
 basePath: /api/v1
 definitions:
+  internal_adapters_http.BusinessCenterHttp:
+    properties:
+      address:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      timezone:
+        type: string
+    type: object
   internal_adapters_http.CarCreationResponse:
     properties:
       car_id:
@@ -252,6 +263,30 @@ info:
   title: Smart parking system API
   version: "1.0"
 paths:
+  /admin/business-centers:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Business centers
+          schema:
+            items:
+              $ref: '#/definitions/internal_adapters_http.BusinessCenterHttp'
+            type: array
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Returns all business centers
+      tags:
+      - Admin - Business Centers
   /auth/login:
     post:
       consumes:
