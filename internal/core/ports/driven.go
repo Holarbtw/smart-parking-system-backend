@@ -54,4 +54,5 @@ type TxManager interface {
 
 type BusinessCenterRepository interface {
 	GetAll(ctx context.Context) ([]domain.BusinessCenter, error)
+	GetFloors(ctx context.Context, ID int) ([]int, error)
 }

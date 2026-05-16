@@ -113,3 +113,7 @@ type BusinessCenterHttp struct {
 	Address  string `json:"address"`
 	TimeZone string `json:"timezone"`
 }
+
+type Floor struct {
+	Level int `json:"level"`
+}

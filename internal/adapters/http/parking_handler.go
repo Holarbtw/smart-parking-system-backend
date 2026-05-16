@@ -10,12 +10,14 @@ import (
 )
 
 type ParkingHandler struct {
-	service ports.ParkingService
+	parkingService ports.ParkingService
+	bcService      ports.BusinessCenterService
 }
 
-func NewParkingHandler(service ports.ParkingService) *ParkingHandler {
+func NewParkingHandler(parkingService ports.ParkingService, bcService ports.BusinessCenterService) *ParkingHandler {
 	return &ParkingHandler{
-		service: service,
+		parkingService: parkingService,
+		bcService:      bcService,
 	}
 }
 
@@ -36,7 +38,7 @@ func (handler *ParkingHandler) GetSpots(w http.ResponseWriter, req *http.Request
 		errorJSON(w, "invalid business center id format", http.StatusBadRequest)
 		return
 	}
-	data, err := handler.service.GetSpots(req.Context(), bcID)
+	data, err := handler.parkingService.GetSpots(req.Context(), bcID)
 	if err != nil {
 		handleDetailedError(w, req, err)
 		return
@@ -90,7 +92,7 @@ func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Requ
 		return
 	}
 
-	spot, err := handler.service.GetSpot(req.Context(), bcID, id)
+	spot, err := handler.parkingService.GetSpot(req.Context(), bcID, id)
 
 	if err != nil {
 		handleDetailedError(w, req, err)
@@ -126,7 +128,7 @@ func (handler *ParkingHandler) GetFloorPlan(w http.ResponseWriter, req *http.Req
 	bcStr := chi.URLParam(req, "bc_id")
 	bcID, err := strconv.Atoi(bcStr)
 	if err != nil {
-		errorJSON(w, "invalid business center id format", http.StatusNotFound)
+		errorJSON(w, "invalid business center id format", http.StatusBadRequest)
 		return
 	}
 
@@ -138,7 +140,7 @@ func (handler *ParkingHandler) GetFloorPlan(w http.ResponseWriter, req *http.Req
 		return
 	}
 
-	floorPlan, err := handler.service.GetFloorPlan(req.Context(), bcID, floorLevel)
+	floorPlan, err := handler.parkingService.GetFloorPlan(req.Context(), bcID, floorLevel)
 	if err != nil {
 		handleDetailedError(w, req, err)
 		return
@@ -166,4 +168,39 @@ func (handler *ParkingHandler) GetFloorPlan(w http.ResponseWriter, req *http.Req
 	floorResponse.Spots = spots
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(floorResponse)
+}
+
+// @Summary Returns all business center's floors
+// @Tags Spots
+// @Produce json
+// @Security ApiKeyAuth
+// @Param bc_id path int true "business center id"
+// @Success 200 {array} Floor "Floors"
+// @Failure 400 {object} ErrorResponse "Invalid business center id"
+// @Failure 404 {object} ErrorResponse "Business center not found"
+// @Failure 500 {object} ErrorResponse "Internal server error"
+// @Router /business-centers/{bc_id}/floors [get]
+func (handler *ParkingHandler) GetFloors(w http.ResponseWriter, req *http.Request) {
+	bcStr := chi.URLParam(req, "bc_id")
+	bcID, err := strconv.Atoi(bcStr)
+	if err != nil {
+		errorJSON(w, "invalid business center id format", http.StatusBadRequest)
+		return
+	}
+
+	floors, err := handler.bcService.GetFloors(req.Context(), bcID)
+	if err != nil {
+		handleDetailedError(w, req, err)
+		return
+	}
+
+	response := make([]Floor, len(floors))
+
+	for i, f := range floors {
+		response[i] = Floor{f}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
 }

@@ -25,3 +25,12 @@ func (service *BusinessCenterService) GetAll(ctx context.Context) ([]domain.Busi
 
 	return businessCenters, nil
 }
+
+func (service *BusinessCenterService) GetFloors(ctx context.Context, ID int) ([]int, error) {
+	floors, err := service.bcRepo.GetFloors(ctx, ID)
+	if err != nil {
+		return nil, fmt.Errorf("service.business_center.GetFloors: %w", err)
+	}
+
+	return floors, nil
+}

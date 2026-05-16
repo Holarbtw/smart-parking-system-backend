@@ -31,6 +31,7 @@ func NewRouter(
 			r.Get("/spots", parkingH.GetSpots)
 			r.Get("/spots/{id}", parkingH.GetSpotById)
 			r.Route("/floors", func(r chi.Router) {
+				r.Get("/", parkingH.GetFloors)
 				r.Get("/{floor}", parkingH.GetFloorPlan)
 			})
 		})

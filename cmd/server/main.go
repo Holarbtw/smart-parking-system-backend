@@ -71,7 +71,7 @@ func main() {
 
 	reservationWorker := workers.NewReservationWorker(reservationService)
 
-	parkingHandler := httpHandlers.NewParkingHandler(parkingService)
+	parkingHandler := httpHandlers.NewParkingHandler(parkingService, bcService)
 	userHandler := httpHandlers.NewUserHandler(userService)
 	reservationHandler := httpHandlers.NewReservationHandler(reservationService)
 	authHandler := httpHandlers.NewAuthHandler(authService)

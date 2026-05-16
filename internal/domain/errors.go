@@ -46,6 +46,7 @@ var (
 	ErrCarNotFound              = ClientError{Message: "car not found", StatusCode: http.StatusNotFound}
 	ErrNoSpotsForBusinessCenter = ClientError{Message: "there are no spots for this business center", StatusCode: http.StatusNotFound}
 	ErrNoSpotsForFloor          = ClientError{Message: "there are no spots for this floor", StatusCode: http.StatusNotFound}
+	ErrBusinessCenterNotFound   = ClientError{Message: "business center not found", StatusCode: http.StatusNotFound}
 
 	// 409 Conflict
 	ErrSpotIsAlreadyBooked           = ClientError{Message: "this spot already is booked", StatusCode: http.StatusConflict}
