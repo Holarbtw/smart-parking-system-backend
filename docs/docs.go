@@ -106,6 +106,60 @@ const docTemplate = `{
                 }
             }
         },
+        "/business-centers/{bc_id}/floors": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Spots"
+                ],
+                "summary": "Returns all business center's floors",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "business center id",
+                        "name": "bc_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Floors",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_adapters_http.Floor"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid business center id",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Business center not found",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/business-centers/{bc_id}/floors/{floor}": {
             "get": {
                 "security": [
@@ -969,6 +1023,14 @@ const docTemplate = `{
             "properties": {
                 "new_planned_end": {
                     "type": "string"
+                }
+            }
+        },
+        "internal_adapters_http.Floor": {
+            "type": "object",
+            "properties": {
+                "level": {
+                    "type": "integer"
                 }
             }
         },

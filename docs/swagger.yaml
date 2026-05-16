@@ -53,6 +53,11 @@ definitions:
       new_planned_end:
         type: string
     type: object
+  internal_adapters_http.Floor:
+    properties:
+      level:
+        type: integer
+    type: object
   internal_adapters_http.FloorPlanHttp:
     properties:
       floor:
@@ -321,6 +326,40 @@ paths:
       summary: Login user
       tags:
       - Auth
+  /business-centers/{bc_id}/floors:
+    get:
+      parameters:
+      - description: business center id
+        in: path
+        name: bc_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Floors
+          schema:
+            items:
+              $ref: '#/definitions/internal_adapters_http.Floor'
+            type: array
+        "400":
+          description: Invalid business center id
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "404":
+          description: Business center not found
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Returns all business center's floors
+      tags:
+      - Spots
   /business-centers/{bc_id}/floors/{floor}:
     get:
       parameters:
