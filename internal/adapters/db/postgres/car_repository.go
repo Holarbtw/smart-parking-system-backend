@@ -32,7 +32,7 @@ func NewCarRepository(db *sqlx.DB) *CarRepository {
 	}
 }
 
-func (cr *CarRepository) GetByUserID(ctx context.Context, userID int) ([]domain.Car, error) {
+func (repo *CarRepository) GetByUserID(ctx context.Context, userID int) ([]domain.Car, error) {
 	query := `select 
 						c.id,
 						c.plate_number,
@@ -43,7 +43,7 @@ func (cr *CarRepository) GetByUserID(ctx context.Context, userID int) ([]domain.
 					where c.user_id = $1 and c.deleted_at is null`
 	var carsRow []carRow
 
-	err := cr.db.SelectContext(ctx, &carsRow, query, userID)
+	err := repo.db.SelectContext(ctx, &carsRow, query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("repository.car.GetByUserID: %w", err)
 	}
@@ -57,10 +57,10 @@ func (cr *CarRepository) GetByUserID(ctx context.Context, userID int) ([]domain.
 	return cars, nil
 }
 
-func (cr *CarRepository) Create(ctx context.Context, car domain.Car) (int, error) {
+func (repo *CarRepository) Create(ctx context.Context, car domain.Car) (int, error) {
 	query := `insert into cars (user_id, plate_number, brand, model, color) values
 					($1, $2, $3, $4, $5) returning id`
-	var exec sqlx.ExtContext = cr.db
+	var exec sqlx.ExtContext = repo.db
 	if tx := getTx(ctx); tx != nil {
 		exec = tx
 	}
@@ -94,7 +94,7 @@ func (cr *CarRepository) Create(ctx context.Context, car domain.Car) (int, error
 }
 
 // Может работать внутри транзакции
-func (cr *CarRepository) GetByID(ctx context.Context, ID int) (*domain.Car, error) {
+func (repo *CarRepository) GetByID(ctx context.Context, ID int) (*domain.Car, error) {
 	query := `select 
 						c.id,
 						c.user_id,
@@ -104,7 +104,7 @@ func (cr *CarRepository) GetByID(ctx context.Context, ID int) (*domain.Car, erro
 						c.color
 					from cars c
 					where c.id = $1 and c.deleted_at is null`
-	var executor sqlx.QueryerContext = cr.db
+	var executor sqlx.QueryerContext = repo.db
 	if tx := getTx(ctx); tx != nil {
 		executor = tx
 	}
@@ -124,7 +124,7 @@ func (cr *CarRepository) GetByID(ctx context.Context, ID int) (*domain.Car, erro
 }
 
 // Может работать внутри транзакции
-func (cr *CarRepository) GetByIDForUpdate(ctx context.Context, ID int) (*domain.Car, error) {
+func (repo *CarRepository) GetByIDForUpdate(ctx context.Context, ID int) (*domain.Car, error) {
 	query := `select 
 						c.id,
 						c.user_id,
@@ -134,7 +134,7 @@ func (cr *CarRepository) GetByIDForUpdate(ctx context.Context, ID int) (*domain.
 						c.color
 					from cars c
 					where c.id = $1 and c.deleted_at is null for update`
-	var executor sqlx.QueryerContext = cr.db
+	var executor sqlx.QueryerContext = repo.db
 	if tx := getTx(ctx); tx != nil {
 		executor = tx
 	}
@@ -154,11 +154,11 @@ func (cr *CarRepository) GetByIDForUpdate(ctx context.Context, ID int) (*domain.
 }
 
 // Может работать внутри транзакции
-func (cr *CarRepository) SoftDelete(ctx context.Context, carID, userID int) error {
+func (repo *CarRepository) SoftDelete(ctx context.Context, carID, userID int) error {
 	query := `update cars
 					set deleted_at = now()
 					where id = $1 and user_id = $2 and deleted_at is null`
-	var exec sqlx.ExtContext = cr.db
+	var exec sqlx.ExtContext = repo.db
 	if tx := getTx(ctx); tx != nil {
 		exec = tx
 	}
@@ -181,12 +181,12 @@ func (cr *CarRepository) SoftDelete(ctx context.Context, carID, userID int) erro
 }
 
 // Может работать внутри транзакции
-func (cr *CarRepository) Update(ctx context.Context, car *domain.Car) error {
+func (repo *CarRepository) Update(ctx context.Context, car *domain.Car) error {
 	query := `update cars
 					set plate_number = $1, brand = $2, model = $3, color = $4
 					where id = $5 and user_id = $6 and deleted_at is null`
 
-	var exec sqlx.ExtContext = cr.db
+	var exec sqlx.ExtContext = repo.db
 	if tx := getTx(ctx); tx != nil {
 		exec = tx
 	}
@@ -229,4 +229,30 @@ func (cr *CarRepository) Update(ctx context.Context, car *domain.Car) error {
 	}
 
 	return nil
+}
+
+func (repo *CarRepository) GetByUsersIDs(ctx context.Context, userIDs []int) ([]domain.Car, error) {
+	query := `select id, user_id, plate_number, brand, model, color 
+					from cars 
+					where user_id = any($1) and deleted_at is null`
+
+	var rows []carRow
+
+	err := repo.db.SelectContext(ctx, &rows, query, userIDs)
+
+	if err != nil {
+		return nil, fmt.Errorf("repository.car.GetByUsersIDs: %w", err)
+	}
+
+	if len(rows) == 0 {
+		return nil, domain.ErrCarNotFound
+	}
+
+	cars := make([]domain.Car, len(rows))
+
+	for i, row := range rows {
+		cars[i] = mapRowToCar(row)
+	}
+
+	return cars, nil
 }

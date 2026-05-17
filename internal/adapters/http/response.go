@@ -30,7 +30,7 @@ type ParkingSpotHttp struct {
 	Reservation *SpotReservationHttp `json:"reservation,omitempty"`
 }
 
-type UserMeResponse struct {
+type UserProfileResponse struct {
 	User UserHttp  `json:"user"`
 	Cars []CarHttp `json:"cars"`
 }

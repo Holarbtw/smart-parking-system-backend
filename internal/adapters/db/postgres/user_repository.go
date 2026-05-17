@@ -38,7 +38,7 @@ func NewUserRepository(db *sqlx.DB) *UserRepository {
 	}
 }
 
-func (ur *UserRepository) GetByID(ctx context.Context, userID int) (*domain.User, error) {
+func (repo *UserRepository) GetByID(ctx context.Context, userID int) (*domain.User, error) {
 	query := `select 
 						u.id,
 						u.first_name,
@@ -55,7 +55,7 @@ func (ur *UserRepository) GetByID(ctx context.Context, userID int) (*domain.User
 					where u.id = $1`
 	var user userRow
 
-	err := ur.db.GetContext(ctx, &user, query, userID)
+	err := repo.db.GetContext(ctx, &user, query, userID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, domain.ErrUserNotFound
@@ -63,24 +63,12 @@ func (ur *UserRepository) GetByID(ctx context.Context, userID int) (*domain.User
 		return nil, fmt.Errorf("repository.user.GetByID: %w", err)
 	}
 
-	userData := &domain.User{
-		ID:           user.ID,
-		FirstName:    user.FirstName,
-		LastName:     user.LastName,
-		Login:        user.Login,
-		PasswordHash: user.PasswordHash,
-		PhoneNumber:  user.PhoneNumber,
-		Email:        user.Email,
-		CenterID:     user.CenterID,
-		Role:         user.Role,
-		DefaultCarID: user.DefaultCarID,
-		Category:     domain.Category(user.Category),
-	}
+	userData := mapRowToUser(user)
 
-	return userData, nil
+	return &userData, nil
 }
 
-func (ur *UserRepository) GetByIDForUpdate(ctx context.Context, userID int) (*domain.User, error) {
+func (repo *UserRepository) GetByIDForUpdate(ctx context.Context, userID int) (*domain.User, error) {
 	query := `select 
 						u.id,
 						u.first_name,
@@ -97,7 +85,7 @@ func (ur *UserRepository) GetByIDForUpdate(ctx context.Context, userID int) (*do
 					from users u
 					where u.id = $1 for update`
 	var user userRow
-	var executor sqlx.QueryerContext = ur.db
+	var executor sqlx.QueryerContext = repo.db
 	if tx := getTx(ctx); tx != nil {
 		executor = tx
 	}
@@ -110,41 +98,28 @@ func (ur *UserRepository) GetByIDForUpdate(ctx context.Context, userID int) (*do
 		return nil, fmt.Errorf("repository.user.GetByIDForUpdate: %w", err)
 	}
 
-	userData := &domain.User{
-		ID:           user.ID,
-		FirstName:    user.FirstName,
-		LastName:     user.LastName,
-		Login:        user.Login,
-		PasswordHash: user.PasswordHash,
-		PhoneNumber:  user.PhoneNumber,
-		Email:        user.Email,
-		CenterID:     user.CenterID,
-		Role:         user.Role,
-		DefaultCarID: user.DefaultCarID,
-		Category:     domain.Category(user.Category),
-		HasRemote:    user.HasRemote,
-	}
+	userData := mapRowToUser(user)
 
-	return userData, nil
+	return &userData, nil
 }
 
-func (ur *UserRepository) GetByLogin(ctx context.Context, login string) (*domain.User, error) {
+func (repo *UserRepository) GetByLogin(ctx context.Context, login string) (*domain.User, error) {
 	query := `select 
-							u.id,
-							u.first_name,
-							u.last_name,
-							u.login,
-							u.password_hash,
-							u.phone_number,
-							u.email,
-							u.center_id,
-							u.role,
-							u.category
-						from users u
-						where u.login = $1`
+						u.id,
+						u.first_name,
+						u.last_name,
+						u.login,
+						u.password_hash,
+						u.phone_number,
+						u.email,
+						u.center_id,
+						u.role,
+						u.category
+					from users u
+					where u.login = $1`
 	var user userRow
 
-	err := ur.db.GetContext(ctx, &user, query, login)
+	err := repo.db.GetContext(ctx, &user, query, login)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, domain.ErrUserNotFound
@@ -152,27 +127,16 @@ func (ur *UserRepository) GetByLogin(ctx context.Context, login string) (*domain
 		return nil, fmt.Errorf("repository.user.GetByLogin: %w", err)
 	}
 
-	userData := &domain.User{
-		ID:           user.ID,
-		FirstName:    user.FirstName,
-		LastName:     user.LastName,
-		Login:        user.Login,
-		PasswordHash: user.PasswordHash,
-		PhoneNumber:  user.PhoneNumber,
-		Email:        user.Email,
-		CenterID:     user.CenterID,
-		Role:         user.Role,
-		Category:     domain.Category(user.Category),
-	}
+	userData := mapRowToUser(user)
 
-	return userData, nil
+	return &userData, nil
 }
 
-func (ur *UserRepository) SetDefaultCar(ctx context.Context, userID int, newCarID *int) error {
+func (repo *UserRepository) SetDefaultCar(ctx context.Context, userID int, newCarID *int) error {
 	query := `update users
 					set default_car_id = $1
 					where id = $2`
-	var exec sqlx.ExtContext = ur.db
+	var exec sqlx.ExtContext = repo.db
 	if tx := getTx(ctx); tx != nil {
 		exec = tx
 	}
@@ -195,11 +159,11 @@ func (ur *UserRepository) SetDefaultCar(ctx context.Context, userID int, newCarI
 	return nil
 }
 
-func (ur *UserRepository) Update(ctx context.Context, user *domain.User) error {
+func (repo *UserRepository) Update(ctx context.Context, user *domain.User) error {
 	query := `update users
 					set phone_number = $2, email = $3, has_remote = $4
 					where id = $1`
-	var exec sqlx.ExtContext = ur.db
+	var exec sqlx.ExtContext = repo.db
 	if tx := getTx(ctx); tx != nil {
 		exec = tx
 	}
@@ -242,4 +206,39 @@ func (ur *UserRepository) Update(ctx context.Context, user *domain.User) error {
 	}
 
 	return nil
+}
+
+func (repo *UserRepository) GetUsersByCenterID(ctx context.Context, centerID int) ([]domain.User, error) {
+	query := `select 
+						u.id,
+						u.first_name,
+						u.last_name,
+						u.login,
+						u.password_hash,
+						u.phone_number,
+						u.email,
+						u.center_id,
+						u.role,
+						u.default_car_id,
+						u.category,
+						u.has_remote
+					from users u
+					where u.center_id = $1`
+	var rows []userRow
+	err := repo.db.SelectContext(ctx, &rows, query, centerID)
+
+	if err != nil {
+		return nil, fmt.Errorf("repository.user.GetUsersByCenterID: %w", err)
+	}
+
+	if len(rows) == 0 {
+		return nil, domain.ErrBusinessCenterNotFound
+	}
+
+	users := make([]domain.User, len(rows))
+	for i, row := range rows {
+		users[i] = mapRowToUser(row)
+	}
+
+	return users, nil
 }

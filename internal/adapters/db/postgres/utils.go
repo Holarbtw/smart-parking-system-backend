@@ -123,3 +123,21 @@ func mapRowToBusinessCenter(row bcRow) domain.BusinessCenter {
 	}
 	return bc
 }
+
+func mapRowToUser(row userRow) domain.User {
+	user := domain.User{
+		ID:           row.ID,
+		FirstName:    row.FirstName,
+		LastName:     row.LastName,
+		Login:        row.Login,
+		PasswordHash: row.PasswordHash,
+		PhoneNumber:  row.PhoneNumber,
+		Email:        row.Email,
+		CenterID:     row.CenterID,
+		Role:         row.Role,
+		DefaultCarID: row.DefaultCarID,
+		Category:     domain.Category(row.Category),
+		HasRemote:    row.HasRemote,
+	}
+	return user
+}

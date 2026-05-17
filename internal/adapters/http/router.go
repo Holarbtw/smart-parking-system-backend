@@ -69,7 +69,12 @@ func NewRouter(
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(authMiddleware)
 			r.Use(AdminMiddleware)
-			r.Get("/business-centers", adminH.GetAllBC)
+			r.Route("/business-centers", func(r chi.Router) {
+				r.Get("/", adminH.GetAllBC)
+				r.Route("/{bc_id}", func(r chi.Router) {
+					r.Get("/users", adminH.GetUsersByCenterID)
+				})
+			})
 		})
 	})
 
