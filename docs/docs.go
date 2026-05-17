@@ -40,7 +40,68 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Forbidden",
+                        "description": "Forbidden  (Admin only)",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/business-centers/{bc_id}/users": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Gets a list of all users and their cars associated with a specific business center",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin - Business Centers"
+                ],
+                "summary": "Returns all users from business center",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Business Center ID",
+                        "name": "bc_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Users profiles with cars",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_adapters_http.UserProfileResponse"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid business center ID format",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (Admin only)",
                         "schema": {
                             "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
@@ -626,7 +687,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_adapters_http.UserMeResponse"
+                            "$ref": "#/definitions/internal_adapters_http.UserProfileResponse"
                         }
                     }
                 }
@@ -1244,7 +1305,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_adapters_http.UserMeResponse": {
+        "internal_adapters_http.UserProfileResponse": {
             "type": "object",
             "properties": {
                 "cars": {

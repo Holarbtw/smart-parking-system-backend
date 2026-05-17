@@ -196,7 +196,7 @@ definitions:
       user_id:
         type: integer
     type: object
-  internal_adapters_http.UserMeResponse:
+  internal_adapters_http.UserProfileResponse:
     properties:
       cars:
         items:
@@ -280,7 +280,7 @@ paths:
               $ref: '#/definitions/internal_adapters_http.BusinessCenterHttp'
             type: array
         "403":
-          description: Forbidden
+          description: Forbidden  (Admin only)
           schema:
             $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "500":
@@ -290,6 +290,46 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Returns all business centers
+      tags:
+      - Admin - Business Centers
+  /admin/business-centers/{bc_id}/users:
+    get:
+      description: Gets a list of all users and their cars associated with a specific
+        business center
+      parameters:
+      - description: Business Center ID
+        in: path
+        name: bc_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Users profiles with cars
+          schema:
+            items:
+              $ref: '#/definitions/internal_adapters_http.UserProfileResponse'
+            type: array
+        "400":
+          description: Invalid business center ID format
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "403":
+          description: Forbidden (Admin only)
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Returns all users from business center
       tags:
       - Admin - Business Centers
   /auth/login:
@@ -667,7 +707,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapters_http.UserMeResponse'
+            $ref: '#/definitions/internal_adapters_http.UserProfileResponse'
       security:
       - ApiKeyAuth: []
       summary: Get current user profile
