@@ -19,7 +19,7 @@ func NewUserHandler(userService ports.UserService) *UserHandler {
 // @Tags Users
 // @Produce json
 // @Security ApiKeyAuth
-// @Success 200 {object} UserMeResponse
+// @Success 200 {object} UserProfileResponse
 // @Router /users/me [get]
 func (handler *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
 
@@ -37,7 +37,7 @@ func (handler *UserHandler) GetMe(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	resp := UserMeResponse{
+	resp := UserProfileResponse{
 		User: UserHttp{
 			ID:          user.ID,
 			Login:       user.Login,

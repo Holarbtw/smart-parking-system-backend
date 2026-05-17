@@ -113,3 +113,36 @@ func mapBCtoResponse(bc *domain.BusinessCenter) BusinessCenterHttp {
 	}
 	return response
 }
+
+func mapToUserProfile(user domain.User, cars []domain.Car) UserProfileResponse {
+	resp := UserProfileResponse{
+		User: UserHttp{
+			ID:          user.ID,
+			Login:       user.Login,
+			FirstName:   user.FirstName,
+			LastName:    user.LastName,
+			Email:       user.Email,
+			PhoneNumber: user.PhoneNumber,
+			Role:        user.Role,
+			CenterID:    user.CenterID,
+			Category:    string(user.Category),
+			HasRemote:   user.HasRemote,
+		},
+		Cars: make([]CarHttp, len(cars)),
+	}
+
+	for i, c := range cars {
+		isDefault := (user.DefaultCarID != nil && *user.DefaultCarID == c.ID)
+
+		resp.Cars[i] = CarHttp{
+			ID:          c.ID,
+			PlateNumber: c.PlateNumber,
+			Brand:       c.Brand,
+			Model:       c.Model,
+			Color:       c.Color,
+			IsDefault:   &isDefault,
+		}
+	}
+
+	return resp
+}
