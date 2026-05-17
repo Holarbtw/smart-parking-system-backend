@@ -19,6 +19,7 @@ type UserRepository interface {
 	SetDefaultCar(ctx context.Context, userID int, newCarID *int) error
 	GetByIDForUpdate(ctx context.Context, userID int) (*domain.User, error)
 	Update(ctx context.Context, user *domain.User) error
+	GetUsersByCenterID(ctx context.Context, centerID int) ([]domain.User, error)
 }
 
 type CarRepository interface {
@@ -28,6 +29,7 @@ type CarRepository interface {
 	GetByIDForUpdate(ctx context.Context, ID int) (*domain.Car, error)
 	SoftDelete(ctx context.Context, carID, userID int) error
 	Update(ctx context.Context, car *domain.Car) error
+	GetByUsersIDs(ctx context.Context, userIDs []int) ([]domain.Car, error)
 }
 
 type ReservationRepository interface {

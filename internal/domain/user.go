@@ -38,3 +38,8 @@ type UserUpdateDTO struct {
 	Email       *string
 	HasRemote   *bool
 }
+
+type UserWithCars struct {
+	User
+	Cars []Car
+}

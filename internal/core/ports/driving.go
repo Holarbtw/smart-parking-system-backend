@@ -43,3 +43,7 @@ type BusinessCenterService interface {
 	GetAll(ctx context.Context) ([]domain.BusinessCenter, error)
 	GetFloors(ctx context.Context, ID int) ([]int, error)
 }
+
+type AdminService interface {
+	GetUsersWithCarsByCenterID(ctx context.Context, centerID int) ([]domain.UserWithCars, error)
+}
