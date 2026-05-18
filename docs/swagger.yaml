@@ -1,5 +1,60 @@
 basePath: /api/v1
 definitions:
+  internal_adapters_http.AdminFloorPlan:
+    properties:
+      floor:
+        type: integer
+      spots:
+        items:
+          $ref: '#/definitions/internal_adapters_http.AdminSpotResponse'
+        type: array
+      svg_background:
+        type: string
+      viewbox:
+        type: string
+    type: object
+  internal_adapters_http.AdminReservationResponse:
+    properties:
+      actual_start:
+        type: string
+      planned_end:
+        type: string
+      planned_start:
+        type: string
+      reservation_id:
+        type: integer
+      status:
+        type: string
+    type: object
+  internal_adapters_http.AdminSpotResponse:
+    properties:
+      car:
+        $ref: '#/definitions/internal_adapters_http.CarHttp'
+      center_id:
+        type: integer
+      floor:
+        type: integer
+      h:
+        type: integer
+      label:
+        type: string
+      reservation:
+        $ref: '#/definitions/internal_adapters_http.AdminReservationResponse'
+      restriction_group:
+        type: string
+      spot_id:
+        type: integer
+      status:
+        type: string
+      user:
+        $ref: '#/definitions/internal_adapters_http.UserHttp'
+      w:
+        type: integer
+      x:
+        type: integer
+      "y":
+        type: integer
+    type: object
   internal_adapters_http.BusinessCenterHttp:
     properties:
       address:
@@ -281,6 +336,129 @@ paths:
       summary: Returns all business centers
       tags:
       - Admin - Business Centers
+  /admin/business-centers/{bc_id}/floors/{floor}:
+    get:
+      parameters:
+      - description: business center id
+        in: path
+        name: bc_id
+        required: true
+        type: integer
+      - description: floor level
+        in: path
+        name: floor
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Floor plan
+          schema:
+            $ref: '#/definitions/internal_adapters_http.AdminFloorPlan'
+        "400":
+          description: Invalid business center id or floor format
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "404":
+          description: Floor not found
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Floor plan and list of all parking spots with their current occupants
+      tags:
+      - Admin - Spots
+  /admin/business-centers/{bc_id}/spots:
+    get:
+      description: Returns a complete list of parking spots for a specific business
+        center. If a spot is currently occupied, it includes the active reservation
+        details, along with the user and car information.
+      parameters:
+      - description: Business center ID
+        in: path
+        name: bc_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of spots with occupancy details
+          schema:
+            items:
+              $ref: '#/definitions/internal_adapters_http.AdminSpotResponse'
+            type: array
+        "400":
+          description: Invalid business center ID format
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "404":
+          description: Business center not found
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: List all parking spots with their current occupants
+      tags:
+      - Admin - Spots
+  /admin/business-centers/{bc_id}/spots/{id}:
+    get:
+      parameters:
+      - description: business center id
+        in: path
+        name: bc_id
+        required: true
+        type: integer
+      - description: parking spot id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Parking spot with current occupant
+          schema:
+            $ref: '#/definitions/internal_adapters_http.AdminSpotResponse'
+        "400":
+          description: Invalid business center id or spot id format
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "404":
+          description: Parking spot not found
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Parking spot with current occupant
+      tags:
+      - Admin - Spots
   /admin/business-centers/{bc_id}/users:
     get:
       description: Gets a list of all users and their cars associated with a specific

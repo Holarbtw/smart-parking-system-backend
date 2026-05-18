@@ -47,6 +47,195 @@
                 }
             }
         },
+        "/admin/business-centers/{bc_id}/floors/{floor}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin - Spots"
+                ],
+                "summary": "Floor plan and list of all parking spots with their current occupants",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "business center id",
+                        "name": "bc_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "floor level",
+                        "name": "floor",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Floor plan",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.AdminFloorPlan"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid business center id or floor format",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Floor not found",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/business-centers/{bc_id}/spots": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Returns a complete list of parking spots for a specific business center. If a spot is currently occupied, it includes the active reservation details, along with the user and car information.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin - Spots"
+                ],
+                "summary": "List all parking spots with their current occupants",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Business center ID",
+                        "name": "bc_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of spots with occupancy details",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_adapters_http.AdminSpotResponse"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid business center ID format",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Business center not found",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/business-centers/{bc_id}/spots/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin - Spots"
+                ],
+                "summary": "Parking spot with current occupant",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "business center id",
+                        "name": "bc_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "parking spot id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Parking spot with current occupant",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.AdminSpotResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid business center id or spot id format",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Parking spot not found",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/business-centers/{bc_id}/users": {
             "get": {
                 "security": [
@@ -998,6 +1187,90 @@
         }
     },
     "definitions": {
+        "internal_adapters_http.AdminFloorPlan": {
+            "type": "object",
+            "properties": {
+                "floor": {
+                    "type": "integer"
+                },
+                "spots": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_adapters_http.AdminSpotResponse"
+                    }
+                },
+                "svg_background": {
+                    "type": "string"
+                },
+                "viewbox": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_adapters_http.AdminReservationResponse": {
+            "type": "object",
+            "properties": {
+                "actual_start": {
+                    "type": "string"
+                },
+                "planned_end": {
+                    "type": "string"
+                },
+                "planned_start": {
+                    "type": "string"
+                },
+                "reservation_id": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_adapters_http.AdminSpotResponse": {
+            "type": "object",
+            "properties": {
+                "car": {
+                    "$ref": "#/definitions/internal_adapters_http.CarHttp"
+                },
+                "center_id": {
+                    "type": "integer"
+                },
+                "floor": {
+                    "type": "integer"
+                },
+                "h": {
+                    "type": "integer"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "reservation": {
+                    "$ref": "#/definitions/internal_adapters_http.AdminReservationResponse"
+                },
+                "restriction_group": {
+                    "type": "string"
+                },
+                "spot_id": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/internal_adapters_http.UserHttp"
+                },
+                "w": {
+                    "type": "integer"
+                },
+                "x": {
+                    "type": "integer"
+                },
+                "y": {
+                    "type": "integer"
+                }
+            }
+        },
         "internal_adapters_http.BusinessCenterHttp": {
             "type": "object",
             "properties": {
