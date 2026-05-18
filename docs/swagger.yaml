@@ -42,6 +42,42 @@ definitions:
       plate_number:
         type: string
     type: object
+  internal_adapters_http.ClientFloorPlan:
+    properties:
+      floor:
+        type: integer
+      spots:
+        items:
+          $ref: '#/definitions/internal_adapters_http.ClientSpotResponse'
+        type: array
+      svg_background:
+        type: string
+      viewbox:
+        type: string
+    type: object
+  internal_adapters_http.ClientSpotResponse:
+    properties:
+      center_id:
+        type: integer
+      floor:
+        type: integer
+      h:
+        type: integer
+      label:
+        type: string
+      restriction_group:
+        type: string
+      spot_id:
+        type: integer
+      status:
+        type: string
+      w:
+        type: integer
+      x:
+        type: integer
+      "y":
+        type: integer
+    type: object
   internal_adapters_http.ErrorResponse:
     properties:
       error:
@@ -58,19 +94,6 @@ definitions:
       level:
         type: integer
     type: object
-  internal_adapters_http.FloorPlanHttp:
-    properties:
-      floor:
-        type: integer
-      spots:
-        items:
-          $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
-        type: array
-      svg_background:
-        type: string
-      viewbox:
-        type: string
-    type: object
   internal_adapters_http.LoginRequest:
     properties:
       login:
@@ -82,35 +105,6 @@ definitions:
     properties:
       token:
         type: string
-    type: object
-  internal_adapters_http.ParkingSpotHttp:
-    properties:
-      car:
-        $ref: '#/definitions/internal_adapters_http.CarHttp'
-      center_id:
-        type: integer
-      floor:
-        type: integer
-      h:
-        type: integer
-      label:
-        type: string
-      reservation:
-        $ref: '#/definitions/internal_adapters_http.SpotReservationHttp'
-      restriction_group:
-        type: string
-      spot_id:
-        type: integer
-      status:
-        type: string
-      user:
-        $ref: '#/definitions/internal_adapters_http.UserHttp'
-      w:
-        type: integer
-      x:
-        type: integer
-      "y":
-        type: integer
     type: object
   internal_adapters_http.ReservationActionResponse:
     properties:
@@ -141,11 +135,6 @@ definitions:
       start_time:
         description: Start time. Needed for 'schedule', ignored for 'hold'
         example: "2025-06-01T10:00:00Z"
-        type: string
-    type: object
-  internal_adapters_http.SpotReservationHttp:
-    properties:
-      planned_end:
         type: string
     type: object
   internal_adapters_http.UpdateCarRequest:
@@ -419,7 +408,7 @@ paths:
         "200":
           description: Floor plan
           schema:
-            $ref: '#/definitions/internal_adapters_http.FloorPlanHttp'
+            $ref: '#/definitions/internal_adapters_http.ClientFloorPlan'
         "400":
           description: Invalid business center id or floor format
           schema:
@@ -452,7 +441,7 @@ paths:
           description: List of spots
           schema:
             items:
-              $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
+              $ref: '#/definitions/internal_adapters_http.ClientSpotResponse'
             type: array
         "400":
           description: Invalid business center id format
@@ -490,7 +479,7 @@ paths:
         "200":
           description: Parking spot
           schema:
-            $ref: '#/definitions/internal_adapters_http.ParkingSpotHttp'
+            $ref: '#/definitions/internal_adapters_http.ClientSpotResponse'
         "400":
           description: Invalid business center id or spot id format
           schema:

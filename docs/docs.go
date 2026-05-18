@@ -255,7 +255,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Floor plan",
                         "schema": {
-                            "$ref": "#/definitions/internal_adapters_http.FloorPlanHttp"
+                            "$ref": "#/definitions/internal_adapters_http.ClientFloorPlan"
                         }
                     },
                     "400": {
@@ -308,7 +308,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
+                                "$ref": "#/definitions/internal_adapters_http.ClientSpotResponse"
                             }
                         }
                     },
@@ -367,7 +367,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Parking spot",
                         "schema": {
-                            "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
+                            "$ref": "#/definitions/internal_adapters_http.ClientSpotResponse"
                         }
                     },
                     "400": {
@@ -1070,6 +1070,61 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_adapters_http.ClientFloorPlan": {
+            "type": "object",
+            "properties": {
+                "floor": {
+                    "type": "integer"
+                },
+                "spots": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_adapters_http.ClientSpotResponse"
+                    }
+                },
+                "svg_background": {
+                    "type": "string"
+                },
+                "viewbox": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_adapters_http.ClientSpotResponse": {
+            "type": "object",
+            "properties": {
+                "center_id": {
+                    "type": "integer"
+                },
+                "floor": {
+                    "type": "integer"
+                },
+                "h": {
+                    "type": "integer"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "restriction_group": {
+                    "type": "string"
+                },
+                "spot_id": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "w": {
+                    "type": "integer"
+                },
+                "x": {
+                    "type": "integer"
+                },
+                "y": {
+                    "type": "integer"
+                }
+            }
+        },
         "internal_adapters_http.ErrorResponse": {
             "type": "object",
             "properties": {
@@ -1095,26 +1150,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_adapters_http.FloorPlanHttp": {
-            "type": "object",
-            "properties": {
-                "floor": {
-                    "type": "integer"
-                },
-                "spots": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_adapters_http.ParkingSpotHttp"
-                    }
-                },
-                "svg_background": {
-                    "type": "string"
-                },
-                "viewbox": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_adapters_http.LoginRequest": {
             "type": "object",
             "properties": {
@@ -1131,50 +1166,6 @@ const docTemplate = `{
             "properties": {
                 "token": {
                     "type": "string"
-                }
-            }
-        },
-        "internal_adapters_http.ParkingSpotHttp": {
-            "type": "object",
-            "properties": {
-                "car": {
-                    "$ref": "#/definitions/internal_adapters_http.CarHttp"
-                },
-                "center_id": {
-                    "type": "integer"
-                },
-                "floor": {
-                    "type": "integer"
-                },
-                "h": {
-                    "type": "integer"
-                },
-                "label": {
-                    "type": "string"
-                },
-                "reservation": {
-                    "$ref": "#/definitions/internal_adapters_http.SpotReservationHttp"
-                },
-                "restriction_group": {
-                    "type": "string"
-                },
-                "spot_id": {
-                    "type": "integer"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "user": {
-                    "$ref": "#/definitions/internal_adapters_http.UserHttp"
-                },
-                "w": {
-                    "type": "integer"
-                },
-                "x": {
-                    "type": "integer"
-                },
-                "y": {
-                    "type": "integer"
                 }
             }
         },
@@ -1220,14 +1211,6 @@ const docTemplate = `{
                     "description": "Start time. Needed for 'schedule', ignored for 'hold'",
                     "type": "string",
                     "example": "2025-06-01T10:00:00Z"
-                }
-            }
-        },
-        "internal_adapters_http.SpotReservationHttp": {
-            "type": "object",
-            "properties": {
-                "planned_end": {
-                    "type": "string"
                 }
             }
         },
