@@ -39,7 +39,7 @@ func mapToClientSpot(s domain.ParkingSpot) ClientSpotResponse {
 	return resp
 }
 
-func mapToCAdminSpot(s domain.ParkingSpot) AdminSpotResponse {
+func mapToAdminSpot(s domain.ParkingSpot) AdminSpotResponse {
 	resp := AdminSpotResponse{
 		ID:               s.ID,
 		CenterId:         s.CenterID,

@@ -99,6 +99,13 @@ type ClientFloorPlan struct {
 	Spots         []ClientSpotResponse `json:"spots"`
 }
 
+type AdminFloorPlan struct {
+	Level         int                 `json:"floor"`
+	SvgBackground string              `json:"svg_background"`
+	ViewBox       string              `json:"viewbox"`
+	Spots         []AdminSpotResponse `json:"spots"`
+}
+
 type createReservation struct {
 	ID int `json:"reservation_id"`
 }

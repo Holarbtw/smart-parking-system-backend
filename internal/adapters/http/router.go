@@ -73,6 +73,11 @@ func NewRouter(
 				r.Get("/", adminH.GetAllBC)
 				r.Route("/{bc_id}", func(r chi.Router) {
 					r.Get("/users", adminH.GetUsersByCenterID)
+					r.Get("/spots", adminH.GetSpots)
+					r.Get("/spots/{id}", adminH.GetSpotById)
+					r.Route("/floors", func(r chi.Router) {
+						r.Get("/{floor}", adminH.GetFloorPlan)
+					})
 				})
 			})
 		})
