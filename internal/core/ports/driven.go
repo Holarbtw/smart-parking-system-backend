@@ -9,8 +9,9 @@ import (
 type SpotRepository interface {
 	GetSpotsWithStatus(ctx context.Context, centerID int) ([]domain.ParkingSpot, error)
 	GetSpotWithStatusByID(ctx context.Context, centerID, spotID int) (*domain.ParkingSpot, error)
-	GetFloorPlan(ctx context.Context, centerID, floorLevel int) (*domain.FloorPlan, error)
 	GetByID(ctx context.Context, spotID int) (*domain.ParkingSpot, error)
+	GetFloorPlanMetadata(ctx context.Context, centerID, floorLevel int) (*domain.FloorPlan, error)
+	GetSpotsByFloorID(ctx context.Context, floorID int) ([]domain.ParkingSpot, error)
 }
 
 type UserRepository interface {

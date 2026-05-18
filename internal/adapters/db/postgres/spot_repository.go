@@ -13,6 +13,42 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
+const baseSpotQuery = `select 
+						ps.id as "spot_id", 
+						f.center_id,
+						ps.label,
+						f.level as "floor",
+						ps.x, ps.y, ps.w, ps.h,
+						res.reservation_id,                  
+						res.status as "reservation_status",
+						res.planned_start,                   
+						res.planned_end,
+						res.actual_start,                    
+						ps.restriction_group,
+						u.id as "user_id",
+						u.first_name, u.last_name, u.email, u.phone_number, u.category, u.has_remote,
+						c.id as "car_id", c.plate_number, c.brand, c.model, c.color
+					from parking_spots ps 
+					join floors f on ps.floor_id = f.id 
+					left join lateral (
+						select r.id as reservation_id, r.status, r.planned_start, r.planned_end, r.actual_start, r.user_id, r.car_id
+						from reservations r
+						where r.spot_id = ps.id 
+						and r.status in ('active', 'planned')
+						and now() < r.planned_end
+						and (
+							r.status = 'active'
+							or 
+							now() >= r.planned_start
+						)
+						order by 
+							case when r.status = 'active' then 1 else 2 end, 
+							r.planned_start asc
+						limit 1
+					) res on true
+					left join users u on res.user_id = u.id 
+					left join cars c on res.car_id = c.id`
+
 type spotRow struct {
 	ID               int    `db:"spot_id"`
 	CenterID         int    `db:"center_id"`
@@ -24,8 +60,11 @@ type spotRow struct {
 	W                int    `db:"w"`
 	H                int    `db:"h"`
 
-	ResStatus  *string    `db:"reservation_status"`
-	PlannedEnd *time.Time `db:"planned_end"`
+	ResID        *int       `db:"reservation_id"`
+	ResStatus    *string    `db:"reservation_status"`
+	PlannedStart *time.Time `db:"planned_start"`
+	PlannedEnd   *time.Time `db:"planned_end"`
+	ActualStart  *time.Time `db:"actual_start"`
 
 	UserID      *int    `db:"user_id"`
 	FirstName   *string `db:"first_name"`
@@ -59,39 +98,7 @@ func NewSpotRepository(db *sqlx.DB) *SpotRepository {
 }
 
 func (sp *SpotRepository) GetSpotsWithStatus(ctx context.Context, centerID int) ([]domain.ParkingSpot, error) {
-	query := `select 
-    ps.id as "spot_id", 
-    f.center_id as "center_id",
-    ps.label,
-    f.level as "floor",
-    ps.x, ps.y, ps.w, ps.h,
-    ps.restriction_group,
-    res.status as "reservation_status",
-    res.planned_end,
-    u.id as "user_id",
-    u.first_name, u.last_name, u.email, u.phone_number, u.category, u.has_remote,
-    c.id as "car_id", c.plate_number, c.brand, c.model, c.color
-from parking_spots ps 
-join floors f on ps.floor_id = f.id 
-left join lateral (
-    select r.status, r.planned_end, r.user_id, r.car_id
-    from reservations r
-    where r.spot_id = ps.id 
-      and r.status in ('active', 'planned')
-      and now() < r.planned_end
-	  and (
-          r.status = 'active'
-          or 
-          now() >= r.planned_start
-      )
-    order by 
-        case when r.status = 'active' then 1 else 2 end, 
-        r.planned_start asc
-    limit 1
-) res on true
-left join users u on res.user_id = u.id 
-left join cars c on res.car_id = c.id
-where f.center_id = $1`
+	query := baseSpotQuery + ` where f.center_id = $1`
 
 	rows := []spotRow{}
 
@@ -118,34 +125,8 @@ where f.center_id = $1`
 func (sp *SpotRepository) GetSpotWithStatusByID(ctx context.Context, centerID, id int) (*domain.ParkingSpot, error) {
 	row := spotRow{}
 
-	query := `select 
-						ps.id as "spot_id", 
-						f.center_id as "center_id",
-						ps.label,
-						f.level as "floor",
-						ps.x, ps.y, ps.w, ps.h,
-						res.status as "reservation_status",
-						res.planned_end,
-						ps.restriction_group,
-						u.id as "user_id",
-						u.first_name, u.last_name, u.email, u.phone_number, u.category, u.has_remote,
-						c.id as "car_id", c.plate_number, c.brand, c.model, c.color
-					from parking_spots ps 
-					join floors f on ps.floor_id = f.id 
-					left join lateral (
-						select r.status, r.planned_end, r.user_id, r.car_id
-						from reservations r
-						where r.spot_id = ps.id 
-						and r.status in ('active', 'planned')
-						and now() < r.planned_end
-						order by 
-							case when r.status = 'active' then 1 else 2 end, 
-							r.planned_start asc
-						limit 1
-					) res on true
-					left join users u on res.user_id = u.id 
-					left join cars c on res.car_id = c.id
-					where f.center_id = $1 and ps.id = $2`
+	query := baseSpotQuery + ` where f.center_id = $1 and ps.id = $2`
+
 	err := sp.db.GetContext(ctx, &row, query, centerID, id)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -190,63 +171,34 @@ func (sp *SpotRepository) GetByID(ctx context.Context, spotID int) (*domain.Park
 	return parkingSpot, nil
 }
 
-func (sp *SpotRepository) GetFloorPlan(ctx context.Context, centerID, floorLevel int) (*domain.FloorPlan, error) {
-	floorQuery := `select
-							f.id,
-							f.svg_background,
-							f.viewbox 
-						from floors f
-						where f.center_id = $1 and f.level = $2`
-	spotsQuery := `
-						select 
-							ps.id as "spot_id", 
-							f.center_id as "center_id",
-							ps.label,
-							f.level as "floor",
-							ps.x, ps.y, ps.w, ps.h,
-							res.status as "reservation_status",
-							res.planned_end,
-							ps.restriction_group,
-							u.id as "user_id",
-							u.first_name, u.last_name, u.email, u.phone_number, u.category, u.has_remote,
-							c.id as "car_id", c.plate_number, c.brand, c.model, c.color
-						from parking_spots ps 
-						join floors f on ps.floor_id = f.id 
-						left join lateral (
-							select r.status, r.planned_end, r.user_id, r.car_id
-							from reservations r
-							where r.spot_id = ps.id 
-							and r.status in ('active', 'planned')
-							and now() < r.planned_end
-							and (
-								r.status = 'active'
-								or 
-								now() >= r.planned_start
-							)
-							order by 
-								case when r.status = 'active' then 1 else 2 end, 
-								r.planned_start asc
-							limit 1
-						) res on true
-						left join users u on res.user_id = u.id 
-						left join cars c on res.car_id = c.id
-						where f.id = $1`
-	floor := floorRow{}
+func (sp *SpotRepository) GetFloorPlanMetadata(ctx context.Context, centerID, floorLevel int) (*domain.FloorPlan, error) {
+	query := `select id, svg_background, viewbox from floors where center_id = $1 and level = $2`
 
-	err := sp.db.GetContext(ctx, &floor, floorQuery, centerID, floorLevel)
+	var row floorRow
+	err := sp.db.GetContext(ctx, &row, query, centerID, floorLevel)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, domain.ErrFloorNotFound
 		}
-
-		return nil, fmt.Errorf("repository.spot.GetFloorPlan: %w", err)
+		return nil, fmt.Errorf("repository.spot.GetFloorPlanMetadata: %w", err)
 	}
 
-	rows := []spotRow{}
-	err = sp.db.SelectContext(ctx, &rows, spotsQuery, floor.ID)
+	floor := &domain.FloorPlan{
+		ID:            row.ID,
+		SvgBackground: row.SvgBackground,
+		ViewBox:       row.ViewBox,
+	}
 
+	return floor, nil
+}
+
+func (sp *SpotRepository) GetSpotsByFloorID(ctx context.Context, floorID int) ([]domain.ParkingSpot, error) {
+	query := baseSpotQuery + ` where f.id = $1`
+
+	rows := []spotRow{}
+	err := sp.db.SelectContext(ctx, &rows, query, floorID)
 	if err != nil {
-		return nil, fmt.Errorf("repository.spot.GetFloorPlan: %w", err)
+		return nil, fmt.Errorf("repository.spot.GetSpotsByFloorID: %w", err)
 	}
 
 	spots := make([]domain.ParkingSpot, len(rows))
@@ -256,11 +208,5 @@ func (sp *SpotRepository) GetFloorPlan(ctx context.Context, centerID, floorLevel
 		spots[i] = *spot
 	}
 
-	floorPlan := domain.FloorPlan{
-		SvgBackground: floor.SvgBackground,
-		ViewBox:       floor.ViewBox,
-		Spots:         spots,
-	}
-
-	return &floorPlan, nil
+	return spots, nil
 }
