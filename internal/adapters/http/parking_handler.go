@@ -26,7 +26,7 @@ func NewParkingHandler(parkingService ports.ParkingService, bcService ports.Busi
 // @Produce json
 // @Security ApiKeyAuth
 // @Param bc_id path int true "business center id"
-// @Success 200 {array} ParkingSpotHttp "List of spots"
+// @Success 200 {array} ClientSpotResponse "List of spots"
 // @Failure 400 {object} ErrorResponse "Invalid business center id format"
 // @Failure 404 {object} ErrorResponse "Business center not found"
 // @Failure 500 {object} ErrorResponse "Internal server error"
@@ -46,18 +46,10 @@ func (handler *ParkingHandler) GetSpots(w http.ResponseWriter, req *http.Request
 
 	w.Header().Set("Content-Type", "application/json")
 
-	spots := make([]ParkingSpotHttp, len(data))
-
-	auth, ok := getAuthInfo(req)
-	if !ok {
-		errorJSON(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-
-	userRole := auth.Role
+	spots := make([]ClientSpotResponse, len(data))
 
 	for i, d := range data {
-		spots[i] = mapSpotToResponse(d, userRole)
+		spots[i] = mapToClientSpot(d)
 	}
 
 	w.WriteHeader(http.StatusOK)
@@ -71,7 +63,7 @@ func (handler *ParkingHandler) GetSpots(w http.ResponseWriter, req *http.Request
 // @Security ApiKeyAuth
 // @Param bc_id path int true "business center id"
 // @Param id path int true "parking spot id"
-// @Success 200 {object} ParkingSpotHttp "Parking spot"
+// @Success 200 {object} ClientSpotResponse "Parking spot"
 // @Failure 400 {object} ErrorResponse "Invalid business center id or spot id format"
 // @Failure 404 {object} ErrorResponse "Parking spot not found"
 // @Failure 500 {object} ErrorResponse "Internal server error"
@@ -99,15 +91,7 @@ func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Requ
 		return
 	}
 
-	auth, ok := getAuthInfo(req)
-	if !ok {
-		errorJSON(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-
-	userRole := auth.Role
-
-	response := mapSpotToResponse(*spot, userRole)
+	response := mapToClientSpot(*spot)
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(response)
@@ -119,7 +103,7 @@ func (handler *ParkingHandler) GetSpotById(w http.ResponseWriter, req *http.Requ
 // @Security ApiKeyAuth
 // @Param bc_id path int true "business center id"
 // @Param floor path int true "floor level"
-// @Success 200 {object} FloorPlanHttp "Floor plan"
+// @Success 200 {object} ClientFloorPlan "Floor plan"
 // @Failure 400 {object} ErrorResponse "Invalid business center id or floor format"
 // @Failure 404 {object} ErrorResponse "Floor not found"
 // @Failure 500 {object} ErrorResponse "Internal server error"
@@ -146,23 +130,15 @@ func (handler *ParkingHandler) GetFloorPlan(w http.ResponseWriter, req *http.Req
 		return
 	}
 
-	floorResponse := FloorPlanHttp{
+	floorResponse := ClientFloorPlan{
 		Level:         floorLevel,
 		SvgBackground: floorPlan.SvgBackground,
 		ViewBox:       floorPlan.ViewBox,
 	}
 
-	auth, ok := getAuthInfo(req)
-	if !ok {
-		errorJSON(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-
-	userRole := auth.Role
-
-	spots := make([]ParkingSpotHttp, len(floorPlan.Spots))
+	spots := make([]ClientSpotResponse, len(floorPlan.Spots))
 	for i, s := range floorPlan.Spots {
-		spots[i] = mapSpotToResponse(s, userRole)
+		spots[i] = mapToClientSpot(s)
 	}
 
 	floorResponse.Spots = spots

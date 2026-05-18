@@ -13,7 +13,20 @@ var (
 	MessageCancelled ReservationMessage = "Reservation cancelled"
 )
 
-type ParkingSpotHttp struct {
+type ClientSpotResponse struct {
+	ID               int    `json:"spot_id"`
+	CenterId         int    `json:"center_id"`
+	Floor            int    `json:"floor"`
+	Label            string `json:"label"`
+	Status           string `json:"status"`
+	RestrictionGroup string `json:"restriction_group"`
+	X                int    `json:"x"`
+	Y                int    `json:"y"`
+	W                int    `json:"w"`
+	H                int    `json:"h"`
+}
+
+type AdminSpotResponse struct {
 	ID               int    `json:"spot_id"`
 	CenterId         int    `json:"center_id"`
 	Floor            int    `json:"floor"`
@@ -25,9 +38,9 @@ type ParkingSpotHttp struct {
 	W                int    `json:"w"`
 	H                int    `json:"h"`
 
-	User        *UserHttp            `json:"user,omitempty"`
-	Car         *CarHttp             `json:"car,omitempty"`
-	Reservation *SpotReservationHttp `json:"reservation,omitempty"`
+	User        *UserHttp                 `json:"user"`
+	Car         *CarHttp                  `json:"car"`
+	Reservation *AdminReservationResponse `json:"reservation"`
 }
 
 type UserProfileResponse struct {
@@ -37,7 +50,7 @@ type UserProfileResponse struct {
 
 type UserHttp struct {
 	ID          int             `json:"user_id"`
-	Login       string          `json:"login"`
+	Login       string          `json:"login,omitempty"`
 	Role        domain.UserRole `json:"role,omitempty"`
 	FirstName   string          `json:"first_name"`
 	LastName    string          `json:"last_name"`
@@ -57,8 +70,12 @@ type CarHttp struct {
 	IsDefault   *bool  `json:"is_default,omitempty"`
 }
 
-type SpotReservationHttp struct {
-	PlannedEnd *time.Time `json:"planned_end,omitempty"`
+type AdminReservationResponse struct {
+	ReservationID int        `json:"reservation_id"`
+	Status        string     `json:"status"`
+	PlannedStart  time.Time  `json:"planned_start"`
+	PlannedEnd    time.Time  `json:"planned_end"`
+	ActualStart   *time.Time `json:"actual_start,omitempty"`
 }
 
 type UserReservationHttp struct {
@@ -75,11 +92,11 @@ type UserReservationHttp struct {
 	CreatedAt    time.Time                `json:"created_at"`
 }
 
-type FloorPlanHttp struct {
-	Level         int               `json:"floor"`
-	SvgBackground string            `json:"svg_background"`
-	ViewBox       string            `json:"viewbox"`
-	Spots         []ParkingSpotHttp `json:"spots"`
+type ClientFloorPlan struct {
+	Level         int                  `json:"floor"`
+	SvgBackground string               `json:"svg_background"`
+	ViewBox       string               `json:"viewbox"`
+	Spots         []ClientSpotResponse `json:"spots"`
 }
 
 type createReservation struct {

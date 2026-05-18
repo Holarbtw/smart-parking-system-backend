@@ -22,8 +22,8 @@ func mapInfoInUserRes(res domain.ReservationInfo) UserReservationHttp {
 	return r
 }
 
-func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSpotHttp {
-	resp := ParkingSpotHttp{
+func mapToClientSpot(s domain.ParkingSpot) ClientSpotResponse {
+	resp := ClientSpotResponse{
 		ID:               s.ID,
 		CenterId:         s.CenterID,
 		Floor:            s.Floor,
@@ -36,33 +36,53 @@ func mapSpotToResponse(s domain.ParkingSpot, userRole domain.UserRole) ParkingSp
 		H:                s.H,
 	}
 
-	if userRole == domain.RoleAdmin {
-		if s.OccupiedBy != nil {
-			resp.User = &UserHttp{
-				ID:          s.OccupiedBy.ID,
-				FirstName:   s.OccupiedBy.FirstName,
-				LastName:    s.OccupiedBy.LastName,
-				Email:       s.OccupiedBy.Email,
-				PhoneNumber: s.OccupiedBy.PhoneNumber,
-				Category:    string(s.OccupiedBy.Category),
-				HasRemote:   s.OccupiedBy.HasRemote,
-			}
+	return resp
+}
 
-			resp.Car = &CarHttp{
-				ID:          s.OccupiedByCar.ID,
-				PlateNumber: s.OccupiedByCar.PlateNumber,
-				Brand:       s.OccupiedByCar.Brand,
-				Model:       s.OccupiedByCar.Model,
-				Color:       s.OccupiedByCar.Color,
-			}
+func mapToCAdminSpot(s domain.ParkingSpot) AdminSpotResponse {
+	resp := AdminSpotResponse{
+		ID:               s.ID,
+		CenterId:         s.CenterID,
+		Floor:            s.Floor,
+		Label:            s.Label,
+		Status:           string(s.Status),
+		RestrictionGroup: string(s.RestrictionGroup),
+		X:                s.X,
+		Y:                s.Y,
+		W:                s.W,
+		H:                s.H,
+	}
+
+	if s.OccupiedBy != nil {
+		resp.User = &UserHttp{
+			ID:          s.OccupiedBy.ID,
+			FirstName:   s.OccupiedBy.FirstName,
+			LastName:    s.OccupiedBy.LastName,
+			Email:       s.OccupiedBy.Email,
+			PhoneNumber: s.OccupiedBy.PhoneNumber,
+			Category:    string(s.OccupiedBy.Category),
+			HasRemote:   s.OccupiedBy.HasRemote,
 		}
 
-		if s.CurrentReservation != nil {
-			resp.Reservation = &SpotReservationHttp{
-				PlannedEnd: &s.CurrentReservation.PlannedEnd,
-			}
+		resp.Car = &CarHttp{
+			ID:          s.OccupiedByCar.ID,
+			PlateNumber: s.OccupiedByCar.PlateNumber,
+			Brand:       s.OccupiedByCar.Brand,
+			Model:       s.OccupiedByCar.Model,
+			Color:       s.OccupiedByCar.Color,
 		}
 	}
+
+	if s.CurrentReservation != nil {
+		resp.Reservation = &AdminReservationResponse{
+			ReservationID: s.CurrentReservation.ID,
+			Status:        string(s.CurrentReservation.Status),
+			PlannedStart:  s.CurrentReservation.PlannedStart,
+			PlannedEnd:    s.CurrentReservation.PlannedEnd,
+			ActualStart:   s.CurrentReservation.ActualStart,
+		}
+	}
+
 	return resp
 }
 

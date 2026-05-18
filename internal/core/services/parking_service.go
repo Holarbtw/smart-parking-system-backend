@@ -34,9 +34,18 @@ func (ps *ParkingService) GetSpot(ctx context.Context, centerID, id int) (*domai
 }
 
 func (ps *ParkingService) GetFloorPlan(ctx context.Context, centerID, floorLevel int) (*domain.FloorPlan, error) {
-	plan, err := ps.spotRepository.GetFloorPlan(ctx, centerID, floorLevel)
+	plan, err := ps.spotRepository.GetFloorPlanMetadata(ctx, centerID, floorLevel)
 	if err != nil {
 		return nil, fmt.Errorf("service.parking.GetFloorPlan: %w", err)
 	}
+
+	spots, err := ps.spotRepository.GetSpotsByFloorID(ctx, plan.ID)
+
+	if err != nil {
+		return nil, fmt.Errorf("service.parking.GetFloorPlan: %w", err)
+	}
+
+	plan.Spots = spots
+
 	return plan, nil
 }
