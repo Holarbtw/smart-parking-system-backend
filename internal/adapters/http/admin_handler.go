@@ -234,6 +234,7 @@ func (handler *AdminHandler) GetFloorPlan(w http.ResponseWriter, req *http.Reque
 // @Param status query string false "Filter by status. Multiple statuses can be comma-separated. Example: planned,active"
 // @Success 200 {array} UserReservationHttp "List of user reservations"
 // @Failure 400 {object} ErrorResponse"Invalid query parameters (limit or offset is not a number)"
+// @Failure 404 {object} ErrorResponse"User not found"
 // @Failure 500 {object} ErrorResponse"Internal server error"
 // @Router /admin/users/{id}/reservations [get]
 func (h *AdminHandler) GetUserReservations(w http.ResponseWriter, req *http.Request) {
@@ -316,6 +317,7 @@ func (h *AdminHandler) GetUserReservations(w http.ResponseWriter, req *http.Requ
 // @Param status query string false "Filter by status. Multiple statuses can be comma-separated. Example: planned,active"
 // @Success 200 {array} UserReservationHttp "List of spot reservations"
 // @Failure 400 {object} ErrorResponse"Invalid query parameters (limit or offset is not a number)"
+// @Failure 404 {object} ErrorResponse"Spot not found"
 // @Failure 500 {object} ErrorResponse"Internal server error"
 // @Router /admin/spots/{id}/reservations [get]
 func (h *AdminHandler) GetSpotReservations(w http.ResponseWriter, req *http.Request) {

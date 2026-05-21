@@ -501,6 +501,56 @@ paths:
       summary: Returns all users from business center
       tags:
       - Admin - Business Centers
+  /admin/spots/{id}/reservations:
+    get:
+      description: |-
+        Returns a list of reservations for the chosen parking spot.
+        Supports pagination (limit/offset) and filtering by status.
+      parameters:
+      - description: spot id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Max number of records to return (default 10, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Number of records to skip (default 0)
+        in: query
+        name: offset
+        type: integer
+      - description: 'Filter by status. Multiple statuses can be comma-separated.
+          Example: planned,active'
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of spot reservations
+          schema:
+            items:
+              $ref: '#/definitions/internal_adapters_http.UserReservationHttp'
+            type: array
+        "400":
+          description: Invalid query parameters (limit or offset is not a number)
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "404":
+          description: Spot not found
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Get spot's reservation history
+      tags:
+      - Admin - Reservations
   /admin/users/{id}/reservations:
     get:
       description: |-
@@ -536,6 +586,10 @@ paths:
             type: array
         "400":
           description: Invalid query parameters (limit or offset is not a number)
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "404":
+          description: User not found
           schema:
             $ref: '#/definitions/internal_adapters_http.ErrorResponse'
         "500":

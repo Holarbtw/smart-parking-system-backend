@@ -297,6 +297,79 @@
                 }
             }
         },
+        "/admin/spots/{id}/reservations": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Returns a list of reservations for the chosen parking spot.\nSupports pagination (limit/offset) and filtering by status.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin - Reservations"
+                ],
+                "summary": "Get spot's reservation history",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "spot id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Max number of records to return (default 10, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of records to skip (default 0)",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by status. Multiple statuses can be comma-separated. Example: planned,active",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of spot reservations",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_adapters_http.UserReservationHttp"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid query parameters (limit or offset is not a number)",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Spot not found",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/users/{id}/reservations": {
             "get": {
                 "security": [
@@ -351,6 +424,12 @@
                     },
                     "400": {
                         "description": "Invalid query parameters (limit or offset is not a number)",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
                         "schema": {
                             "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
                         }
