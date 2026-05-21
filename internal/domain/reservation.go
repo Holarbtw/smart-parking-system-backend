@@ -35,7 +35,8 @@ type Reservation struct {
 }
 
 type ReservationFilter struct {
-	UserID   int
+	UserID   *int
+	SpotID   *int
 	Statuses []ReservationStatus
 	Limit    int
 	Offset   int

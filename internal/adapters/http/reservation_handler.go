@@ -156,7 +156,7 @@ func (handler *ReservationHandler) GetMyReservations(w http.ResponseWriter, req 
 	}
 
 	filter := domain.ReservationFilter{
-		UserID:   userID,
+		UserID:   &userID,
 		Statuses: statuses,
 		Limit:    limit,
 		Offset:   offset,
