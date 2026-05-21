@@ -150,6 +150,7 @@ func (rr *ReservationRepository) GetByFilter(ctx context.Context, filter domain.
 						r.id,
 						r.spot_id,
 						ps.label,
+						r.user_id,
 						r.car_id,
 						r.status,
 						r.res_type,

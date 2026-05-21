@@ -8,6 +8,7 @@ import (
 func mapInfoInUserRes(res domain.ReservationInfo) UserReservationHttp {
 	r := UserReservationHttp{
 		ID:           res.ID,
+		UserID:       res.UserID,
 		SpotID:       res.SpotID,
 		SpotLabel:    res.SpotLabel,
 		CarID:        res.CarID,

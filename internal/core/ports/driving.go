@@ -46,4 +46,5 @@ type BusinessCenterService interface {
 
 type AdminService interface {
 	GetUsersWithCarsByCenterID(ctx context.Context, centerID int) ([]domain.UserWithCars, error)
+	GetUserReservations(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error)
 }

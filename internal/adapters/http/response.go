@@ -80,6 +80,7 @@ type AdminReservationResponse struct {
 
 type UserReservationHttp struct {
 	ID           int                      `json:"id"`
+	UserID       int                      `json:"user_id"`
 	SpotID       int                      `json:"spot_id"`
 	SpotLabel    string                   `json:"spot_label"`
 	CarID        int                      `json:"car_id"`

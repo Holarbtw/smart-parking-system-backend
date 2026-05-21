@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"smart-parking-system/internal/core/ports"
+	"smart-parking-system/internal/domain"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -218,4 +220,86 @@ func (handler *AdminHandler) GetFloorPlan(w http.ResponseWriter, req *http.Reque
 	floorResponse.Spots = spots
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(floorResponse)
+}
+
+// @Summary Get user's reservation history
+// @Description Returns a list of reservations for the chosen user.
+// @Description Supports pagination (limit/offset) and filtering by status.
+// @Tags Admin - Reservations
+// @Produce json
+// @Security ApiKeyAuth
+// @Param id path int true "user id"
+// @Param limit query int false "Max number of records to return (default 10, max 100)"
+// @Param offset query int false "Number of records to skip (default 0)"
+// @Param status query string false "Filter by status. Multiple statuses can be comma-separated. Example: planned,active"
+// @Success 200 {array} UserReservationHttp "List of user reservations"
+// @Failure 400 {object} ErrorResponse"Invalid query parameters (limit or offset is not a number)"
+// @Failure 500 {object} ErrorResponse"Internal server error"
+// @Router /admin/users/{id}/reservations [get]
+func (h *AdminHandler) GetUserReservations(w http.ResponseWriter, req *http.Request) {
+	idStr := chi.URLParam(req, "id")
+	userID, err := strconv.Atoi(idStr)
+	if err != nil {
+		errorJSON(w, "invalid user id format", http.StatusBadRequest)
+		return
+	}
+
+	query := req.URL.Query()
+
+	limit := 0
+	if query.Has("limit") {
+		v, err := strconv.Atoi(query.Get("limit"))
+		if err != nil {
+			errorJSON(w, "limit must be a number", http.StatusBadRequest)
+			return
+		}
+		limit = v
+	}
+
+	offset := 0
+	if query.Has("offset") {
+		v, err := strconv.Atoi(query.Get("offset"))
+		if err != nil {
+			errorJSON(w, "offset must be a number", http.StatusBadRequest)
+			return
+		}
+		offset = v
+	}
+
+	var statuses []domain.ReservationStatus
+
+	if query.Has("status") {
+		raw := query["status"]
+		for _, paramValue := range raw {
+			s := strings.Split(paramValue, ",")
+			for _, status := range s {
+				if status != "" {
+					statuses = append(statuses, domain.ReservationStatus(strings.TrimSpace(status)))
+				}
+			}
+		}
+	}
+
+	filter := domain.ReservationFilter{
+		UserID:   userID,
+		Statuses: statuses,
+		Limit:    limit,
+		Offset:   offset,
+	}
+
+	reservations, err := h.adminService.GetUserReservations(req.Context(), filter)
+	if err != nil {
+		handleDetailedError(w, req, err)
+		return
+	}
+
+	response := make([]UserReservationHttp, len(reservations))
+
+	for i, res := range reservations {
+		response[i] = mapInfoInUserRes(res)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
 }

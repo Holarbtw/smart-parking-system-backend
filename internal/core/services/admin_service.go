@@ -11,12 +11,14 @@ import (
 type AdminService struct {
 	userRepo ports.UserRepository
 	carRepo  ports.CarRepository
+	resRepo  ports.ReservationRepository
 }
 
-func NewAdminService(ur ports.UserRepository, cr ports.CarRepository) *AdminService {
+func NewAdminService(ur ports.UserRepository, cr ports.CarRepository, rr ports.ReservationRepository) *AdminService {
 	return &AdminService{
 		userRepo: ur,
 		carRepo:  cr,
+		resRepo:  rr,
 	}
 }
 
@@ -59,4 +61,31 @@ func (s *AdminService) GetUsersWithCarsByCenterID(ctx context.Context, centerID 
 	}
 
 	return usersWithCars, nil
+}
+
+func (s *AdminService) GetUserReservations(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error) {
+	_, err := s.userRepo.GetByID(ctx, filter.UserID)
+	if err != nil {
+		if errors.Is(err, domain.ErrUserNotFound) {
+			return nil, err
+		}
+		return nil, fmt.Errorf("service.admin.GetByFilter: %w", err)
+	}
+
+	if filter.Limit <= 0 {
+		filter.Limit = 10
+	}
+	if filter.Limit > 100 {
+		filter.Limit = 100
+	}
+
+	if filter.Offset < 0 {
+		filter.Offset = 0
+	}
+
+	res, err := s.resRepo.GetByFilter(ctx, filter)
+	if err != nil {
+		return nil, fmt.Errorf("service.admin.GetByFilter: %w", err)
+	}
+	return res, nil
 }
