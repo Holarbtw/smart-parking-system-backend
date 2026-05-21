@@ -12,13 +12,15 @@ type AdminService struct {
 	userRepo ports.UserRepository
 	carRepo  ports.CarRepository
 	resRepo  ports.ReservationRepository
+	spotRepo ports.SpotRepository
 }
 
-func NewAdminService(ur ports.UserRepository, cr ports.CarRepository, rr ports.ReservationRepository) *AdminService {
+func NewAdminService(ur ports.UserRepository, cr ports.CarRepository, rr ports.ReservationRepository, sr ports.SpotRepository) *AdminService {
 	return &AdminService{
 		userRepo: ur,
 		carRepo:  cr,
 		resRepo:  rr,
+		spotRepo: sr,
 	}
 }
 
@@ -64,12 +66,12 @@ func (s *AdminService) GetUsersWithCarsByCenterID(ctx context.Context, centerID 
 }
 
 func (s *AdminService) GetUserReservations(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error) {
-	_, err := s.userRepo.GetByID(ctx, filter.UserID)
+	_, err := s.userRepo.GetByID(ctx, *filter.UserID)
 	if err != nil {
 		if errors.Is(err, domain.ErrUserNotFound) {
 			return nil, err
 		}
-		return nil, fmt.Errorf("service.admin.GetByFilter: %w", err)
+		return nil, fmt.Errorf("service.admin.GetUserReservations: %w", err)
 	}
 
 	if filter.Limit <= 0 {
@@ -85,7 +87,34 @@ func (s *AdminService) GetUserReservations(ctx context.Context, filter domain.Re
 
 	res, err := s.resRepo.GetByFilter(ctx, filter)
 	if err != nil {
-		return nil, fmt.Errorf("service.admin.GetByFilter: %w", err)
+		return nil, fmt.Errorf("service.admin.GetUserReservations: %w", err)
+	}
+	return res, nil
+}
+
+func (s *AdminService) GetSpotReservations(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error) {
+	_, err := s.spotRepo.GetByID(ctx, *filter.SpotID)
+	if err != nil {
+		if errors.Is(err, domain.ErrSpotNotFound) {
+			return nil, err
+		}
+		return nil, fmt.Errorf("service.admin.GetSpotReservations: %w", err)
+	}
+
+	if filter.Limit <= 0 {
+		filter.Limit = 10
+	}
+	if filter.Limit > 100 {
+		filter.Limit = 100
+	}
+
+	if filter.Offset < 0 {
+		filter.Offset = 0
+	}
+
+	res, err := s.resRepo.GetByFilter(ctx, filter)
+	if err != nil {
+		return nil, fmt.Errorf("service.admin.GetSpotReservations: %w", err)
 	}
 	return res, nil
 }

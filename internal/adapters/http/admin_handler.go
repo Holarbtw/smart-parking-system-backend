@@ -281,13 +281,95 @@ func (h *AdminHandler) GetUserReservations(w http.ResponseWriter, req *http.Requ
 	}
 
 	filter := domain.ReservationFilter{
-		UserID:   userID,
+		UserID:   &userID,
 		Statuses: statuses,
 		Limit:    limit,
 		Offset:   offset,
 	}
 
 	reservations, err := h.adminService.GetUserReservations(req.Context(), filter)
+	if err != nil {
+		handleDetailedError(w, req, err)
+		return
+	}
+
+	response := make([]UserReservationHttp, len(reservations))
+
+	for i, res := range reservations {
+		response[i] = mapInfoInUserRes(res)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
+}
+
+// @Summary Get spot's reservation history
+// @Description Returns a list of reservations for the chosen parking spot.
+// @Description Supports pagination (limit/offset) and filtering by status.
+// @Tags Admin - Reservations
+// @Produce json
+// @Security ApiKeyAuth
+// @Param id path int true "spot id"
+// @Param limit query int false "Max number of records to return (default 10, max 100)"
+// @Param offset query int false "Number of records to skip (default 0)"
+// @Param status query string false "Filter by status. Multiple statuses can be comma-separated. Example: planned,active"
+// @Success 200 {array} UserReservationHttp "List of spot reservations"
+// @Failure 400 {object} ErrorResponse"Invalid query parameters (limit or offset is not a number)"
+// @Failure 500 {object} ErrorResponse"Internal server error"
+// @Router /admin/spots/{id}/reservations [get]
+func (h *AdminHandler) GetSpotReservations(w http.ResponseWriter, req *http.Request) {
+	idStr := chi.URLParam(req, "id")
+	spotID, err := strconv.Atoi(idStr)
+	if err != nil {
+		errorJSON(w, "invalid spot id format", http.StatusBadRequest)
+		return
+	}
+
+	query := req.URL.Query()
+
+	limit := 0
+	if query.Has("limit") {
+		v, err := strconv.Atoi(query.Get("limit"))
+		if err != nil {
+			errorJSON(w, "limit must be a number", http.StatusBadRequest)
+			return
+		}
+		limit = v
+	}
+
+	offset := 0
+	if query.Has("offset") {
+		v, err := strconv.Atoi(query.Get("offset"))
+		if err != nil {
+			errorJSON(w, "offset must be a number", http.StatusBadRequest)
+			return
+		}
+		offset = v
+	}
+
+	var statuses []domain.ReservationStatus
+
+	if query.Has("status") {
+		raw := query["status"]
+		for _, paramValue := range raw {
+			s := strings.Split(paramValue, ",")
+			for _, status := range s {
+				if status != "" {
+					statuses = append(statuses, domain.ReservationStatus(strings.TrimSpace(status)))
+				}
+			}
+		}
+	}
+
+	filter := domain.ReservationFilter{
+		SpotID:   &spotID,
+		Statuses: statuses,
+		Limit:    limit,
+		Offset:   offset,
+	}
+
+	reservations, err := h.adminService.GetSpotReservations(req.Context(), filter)
 	if err != nil {
 		handleDetailedError(w, req, err)
 		return

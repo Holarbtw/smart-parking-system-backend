@@ -145,7 +145,7 @@ func (rr *ReservationRepository) HasOverlapping(ctx context.Context, userID int,
 }
 
 func (rr *ReservationRepository) GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error) {
-	args := []any{filter.UserID}
+	args := []any{}
 	query := `select
 						r.id,
 						r.spot_id,
@@ -160,7 +160,17 @@ func (rr *ReservationRepository) GetByFilter(ctx context.Context, filter domain.
 						r.actual_end,
 						r.created_at
 					from reservations r join parking_spots ps on r.spot_id = ps.id 
-					where r.user_id = ?`
+					where 1=1`
+
+	if filter.UserID != nil {
+		query += ` and r.user_id = ?`
+		args = append(args, *filter.UserID)
+	}
+
+	if filter.SpotID != nil {
+		query += ` and r.spot_id = ?`
+		args = append(args, *filter.SpotID)
+	}
 
 	if len(filter.Statuses) != 0 {
 		query += ` and r.status in (?)`

@@ -68,7 +68,7 @@ func main() {
 	carService := services.NewCarService(txManger, userRepo, carRepo, resRepo)
 	authService := services.NewAuthService(userRepo, cfg.JWTSecret, tokenTTL)
 	bcService := services.NewBusinessCenterService(bcRepo)
-	adminService := services.NewAdminService(userRepo, carRepo, resRepo)
+	adminService := services.NewAdminService(userRepo, carRepo, resRepo, spotRepo)
 
 	reservationWorker := workers.NewReservationWorker(reservationService)
 
