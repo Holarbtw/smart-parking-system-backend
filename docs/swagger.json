@@ -297,6 +297,73 @@
                 }
             }
         },
+        "/admin/users/{id}/reservations": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Returns a list of reservations for the chosen user.\nSupports pagination (limit/offset) and filtering by status.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin - Reservations"
+                ],
+                "summary": "Get user's reservation history",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "user id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Max number of records to return (default 10, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of records to skip (default 0)",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by status. Multiple statuses can be comma-separated. Example: planned,active",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of user reservations",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/internal_adapters_http.UserReservationHttp"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid query parameters (limit or offset is not a number)",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapters_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "description": "Authenticates a user and returns a JWT token.",
@@ -1603,6 +1670,9 @@
                 },
                 "type": {
                     "$ref": "#/definitions/smart-parking-system_internal_domain.ReservationType"
+                },
+                "user_id": {
+                    "type": "integer"
                 }
             }
         },
