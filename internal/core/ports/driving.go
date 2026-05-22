@@ -18,7 +18,7 @@ type UserService interface {
 }
 
 type ReservationService interface {
-	CreateReservation(ctx context.Context, res domain.Reservation) (int, error)
+	CreateReservation(ctx context.Context, res domain.Reservation) (*domain.Reservation, error)
 	GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error)
 	Confirm(ctx context.Context, resID int, userID int) (string, error)
 	CheckOut(ctx context.Context, resID int, userID int) (string, error)
@@ -48,4 +48,8 @@ type AdminService interface {
 	GetUsersWithCarsByCenterID(ctx context.Context, centerID int) ([]domain.UserWithCars, error)
 	GetUserReservations(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error)
 	GetSpotReservations(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error)
+}
+
+type AdminLogsService interface {
+	Create(ctx context.Context, log domain.AdminAuditLog) error
 }

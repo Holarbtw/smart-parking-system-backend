@@ -1,12 +1,15 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"smart-parking-system/internal/core/ports"
 	"smart-parking-system/internal/domain"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -16,6 +19,7 @@ type AdminHandler struct {
 	adminService   ports.AdminService
 	parkingService ports.ParkingService
 	resService     ports.ReservationService
+	logsService    ports.AdminLogsService
 }
 
 func NewAdminHandler(
@@ -23,12 +27,14 @@ func NewAdminHandler(
 	adminService ports.AdminService,
 	parkingService ports.ParkingService,
 	resService ports.ReservationService,
+	logsService ports.AdminLogsService,
 ) *AdminHandler {
 	return &AdminHandler{
 		bcService:      bcService,
 		adminService:   adminService,
 		parkingService: parkingService,
 		resService:     resService,
+		logsService:    logsService,
 	}
 }
 
@@ -449,14 +455,54 @@ func (h *AdminHandler) CreateReservation(w http.ResponseWriter, req *http.Reques
 		r.PlannedEnd = *reservation.EndTime
 	}
 
-	id, err := h.resService.CreateReservation(req.Context(), *r)
+	createdRes, err := h.resService.CreateReservation(req.Context(), *r)
 
 	if err != nil {
 		handleDetailedError(w, req, err)
 		return
 	}
 
+	payload := struct {
+		ID           int       `json:"id"`
+		UserID       int       `json:"user_id"`
+		SpotID       int       `json:"spot_id"`
+		CarID        int       `json:"car_id"`
+		Status       string    `json:"status"`
+		Type         string    `json:"type"`
+		PlannedStart time.Time `json:"planned_start"`
+		PlannedEnd   time.Time `json:"planned_end"`
+	}{
+		ID:           createdRes.ID,
+		UserID:       createdRes.UserID,
+		SpotID:       createdRes.SpotID,
+		CarID:        createdRes.CarID,
+		Status:       string(createdRes.Status),
+		Type:         string(createdRes.Type),
+		PlannedStart: createdRes.PlannedStart,
+		PlannedEnd:   createdRes.PlannedEnd,
+	}
+
+	payloadBytes, err := json.Marshal(payload)
+	if err != nil {
+		slog.Error("failed to marshal audit payload", "err", err)
+	} else {
+		authInfo, _ := getAuthInfo(req)
+		auditEntry := domain.AdminAuditLog{
+			AdminID:    authInfo.UserID,
+			ActionType: domain.ActionTypeCreate,
+			EntityID:   createdRes.ID,
+			EntityType: domain.EntityTypeReservation,
+			NewValues:  payloadBytes,
+		}
+
+		go func() {
+			if err := h.logsService.Create(context.Background(), auditEntry); err != nil {
+				slog.Error("failed to save admin audit log to database", "err", err)
+			}
+		}()
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(createReservation{ID: id})
+	json.NewEncoder(w).Encode(createReservation{createdRes.ID})
 }
