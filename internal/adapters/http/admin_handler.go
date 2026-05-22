@@ -15,17 +15,20 @@ type AdminHandler struct {
 	bcService      ports.BusinessCenterService
 	adminService   ports.AdminService
 	parkingService ports.ParkingService
+	resService     ports.ReservationService
 }
 
 func NewAdminHandler(
 	bcService ports.BusinessCenterService,
 	adminService ports.AdminService,
 	parkingService ports.ParkingService,
+	resService ports.ReservationService,
 ) *AdminHandler {
 	return &AdminHandler{
 		bcService:      bcService,
 		adminService:   adminService,
 		parkingService: parkingService,
+		resService:     resService,
 	}
 }
 
@@ -386,4 +389,74 @@ func (h *AdminHandler) GetSpotReservations(w http.ResponseWriter, req *http.Requ
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(response)
+}
+
+// @Summary Create a reservation for user or check-in directly
+// @Description Manages the creation of a parking session by admin. Behavior depends on the `reservation_type`:
+// @Description - `schedule`: Advance booking. `start_time` and `end_time` are required.
+// @Description - `hold`: Temporary spot hold. Time fields are ignored (server sets +1 hour).
+// @Description - `drive_in`: Spontaneous ad-hoc entry. Time fields are ignored (status is immediately `active`, server sets limit to end of day).
+// @Tags Admin - Reservations
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param input body AdminReservationRequest true "Reservation Details"
+// @Success 201 {object} map[string]int "Successfully created. Returns ID, e.g., {\"id\": 123}"
+// @Failure 400 {object} ErrorResponse "Bad Request: Invalid type, interval too small, or past date"
+// @Failure 403 {object} ErrorResponse "Forbidden: Permission denied (different BC or category mismatch)"
+// @Failure 409 {object} ErrorResponse "Conflict: Spot is occupied or user has overlapping reservations"
+// @Failure 429 {object} ErrorResponse "Too Many Requests: User's daily parking limit exceeded (3 per day)"
+// @Failure 500 {object} ErrorResponse "Internal server error"
+// @Router /admin/reservations [post]
+func (h *AdminHandler) CreateReservation(w http.ResponseWriter, req *http.Request) {
+	if !strings.HasPrefix(req.Header.Get("Content-Type"), "application/json") {
+		errorJSON(w, "invalid content type", http.StatusBadRequest)
+		return
+	}
+	defer req.Body.Close()
+	var reservation AdminReservationRequest
+	err := json.NewDecoder(req.Body).Decode(&reservation)
+	if err != nil {
+		errorJSON(w, "malformed json", http.StatusBadRequest)
+		return
+	}
+	if reservation.SpotID <= 0 {
+		errorJSON(w, "invalid spot id", http.StatusBadRequest)
+		return
+	}
+
+	if reservation.CarID <= 0 {
+		errorJSON(w, "invalid car id", http.StatusBadRequest)
+		return
+	}
+
+	if reservation.Type == domain.ResTypeSchedule {
+		if reservation.StartTime == nil || reservation.EndTime == nil {
+			errorJSON(w, "time cannot be null for schedule reservation", http.StatusBadRequest)
+			return
+		}
+	}
+
+	r := &domain.Reservation{
+		UserID: reservation.UserID,
+		SpotID: reservation.SpotID,
+		CarID:  reservation.CarID,
+		Type:   domain.ReservationType(reservation.Type),
+	}
+
+	if reservation.Type == domain.ResTypeSchedule {
+		r.PlannedStart = *reservation.StartTime
+		r.PlannedEnd = *reservation.EndTime
+	}
+
+	id, err := h.resService.CreateReservation(req.Context(), *r)
+
+	if err != nil {
+		handleDetailedError(w, req, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(createReservation{ID: id})
 }

@@ -19,6 +19,11 @@ type ReservationRequest struct {
 	EndTime *time.Time `json:"end_time,omitempty" example:"2025-06-01T12:00:00Z"`
 }
 
+type AdminReservationRequest struct {
+	ReservationRequest
+	UserID int `json:"user_id"`
+}
+
 type LoginRequest struct {
 	Login    string `json:"login"`
 	Password string `json:"password"`

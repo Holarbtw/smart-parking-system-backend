@@ -93,6 +93,9 @@ func NewRouter(
 					r.Get("/reservations", adminH.GetSpotReservations)
 				})
 			})
+			r.Route("/reservations", func(r chi.Router) {
+				r.Post("/", adminH.CreateReservation)
+			})
 		})
 	})
 
