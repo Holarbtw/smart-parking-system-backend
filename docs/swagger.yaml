@@ -13,6 +13,32 @@ definitions:
       viewbox:
         type: string
     type: object
+  internal_adapters_http.AdminReservationRequest:
+    properties:
+      car_id:
+        type: integer
+      end_time:
+        description: End time. Needed for 'schedule', ignored for 'hold'
+        example: "2025-06-01T12:00:00Z"
+        type: string
+      reservation_type:
+        allOf:
+        - $ref: '#/definitions/smart-parking-system_internal_domain.ReservationType'
+        description: 'Type of reservation: ''hold'' (1 hour from now) or ''schedule''
+          (specific interval)'
+        enum:
+        - hold
+        - schedule
+        - drive_in
+      spot_id:
+        type: integer
+      start_time:
+        description: Start time. Needed for 'schedule', ignored for 'hold'
+        example: "2025-06-01T10:00:00Z"
+        type: string
+      user_id:
+        type: integer
+    type: object
   internal_adapters_http.AdminReservationResponse:
     properties:
       actual_start:
@@ -501,6 +527,57 @@ paths:
       summary: Returns all users from business center
       tags:
       - Admin - Business Centers
+  /admin/reservations:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Manages the creation of a parking session by admin. Behavior depends on the `reservation_type`:
+        - `schedule`: Advance booking. `start_time` and `end_time` are required.
+        - `hold`: Temporary spot hold. Time fields are ignored (server sets +1 hour).
+        - `drive_in`: Spontaneous ad-hoc entry. Time fields are ignored (status is immediately `active`, server sets limit to end of day).
+      parameters:
+      - description: Reservation Details
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/internal_adapters_http.AdminReservationRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: 'Successfully created. Returns ID, e.g., {\"id\": 123}'
+          schema:
+            additionalProperties:
+              type: integer
+            type: object
+        "400":
+          description: 'Bad Request: Invalid type, interval too small, or past date'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "403":
+          description: 'Forbidden: Permission denied (different BC or category mismatch)'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "409":
+          description: 'Conflict: Spot is occupied or user has overlapping reservations'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "429":
+          description: 'Too Many Requests: User''s daily parking limit exceeded (3
+            per day)'
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/internal_adapters_http.ErrorResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Create a reservation for user or check-in directly
+      tags:
+      - Admin - Reservations
   /admin/spots/{id}/reservations:
     get:
       description: |-
