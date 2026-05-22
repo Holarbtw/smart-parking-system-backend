@@ -44,7 +44,7 @@ func NewReservationService(resRepo ports.ReservationRepository,
 	}
 }
 
-func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.Reservation) (int, error) {
+func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.Reservation) (*domain.Reservation, error) {
 	reservation := &domain.Reservation{
 		SpotID: res.SpotID,
 		UserID: res.UserID,
@@ -57,7 +57,7 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 	cars, err := rs.carRepository.GetByUserID(ctx, res.UserID)
 	ok := rs.checkCarOwnership(cars, res.CarID)
 	if !ok {
-		return 0, domain.ErrCarNotOwnedByUser
+		return nil, domain.ErrCarNotOwnedByUser
 	}
 
 	switch res.Type {
@@ -67,17 +67,17 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 		reservation.Status = "planned"
 	case domain.ResTypeSchedule:
 		if res.PlannedEnd.Sub(res.PlannedStart) <= 0 {
-			return 0, domain.ErrInvalidResInterval
+			return nil, domain.ErrInvalidResInterval
 		}
 
 		if res.PlannedEnd.Sub(res.PlannedStart) <= time.Hour*minBookingTime {
-			return 0, domain.ErrIntervalTooSmall
+			return nil, domain.ErrIntervalTooSmall
 		}
 		if res.PlannedStart.Add(clockSkewGracePeriod).Before(now) {
-			return 0, domain.ErrReservationInPast
+			return nil, domain.ErrReservationInPast
 		}
 		if time.Until(res.PlannedStart) >= time.Hour*24*bookingFutureLimitDays {
-			return 0, domain.ErrReservationTooFarInFuture
+			return nil, domain.ErrReservationTooFarInFuture
 		}
 		reservation.PlannedStart = res.PlannedStart
 		reservation.PlannedEnd = res.PlannedEnd
@@ -88,12 +88,12 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 		reservation.PlannedEnd = now.Add(time.Hour * defaultParkingLimit)
 		reservation.Status = "active"
 	default:
-		return 0, domain.ErrInvalidResType
+		return nil, domain.ErrInvalidResType
 	}
 
 	spot, err := rs.spotRepository.GetByID(ctx, res.SpotID)
 	if err != nil {
-		return 0, fmt.Errorf("service.reservation.CreateReservation: %w", err)
+		return nil, fmt.Errorf("service.reservation.CreateReservation: %w", err)
 	}
 
 	loc, err := time.LoadLocation(spot.Timezone)
@@ -110,36 +110,38 @@ func (rs *ReservationService) CreateReservation(ctx context.Context, res domain.
 
 	dailyCount, err := rs.reservationRepository.CountDaily(ctx, res.UserID, dayStart, dayEnd)
 	if err != nil {
-		return 0, fmt.Errorf("service.reservation.CreateReservation: %w", err)
+		return nil, fmt.Errorf("service.reservation.CreateReservation: %w", err)
 	}
 	if dailyCount >= 3 {
-		return 0, domain.ErrReservationLimitExceeded
+		return nil, domain.ErrReservationLimitExceeded
 	}
 
 	userReservations, err := rs.reservationRepository.HasOverlapping(ctx, res.UserID, res.PlannedStart, res.PlannedEnd)
 
 	if userReservations > 0 {
-		return 0, domain.ErrUserHasOverlappingReservation
+		return nil, domain.ErrUserHasOverlappingReservation
 	}
 
 	user, err := rs.userRepository.GetByID(ctx, res.UserID)
 	if err != nil {
-		return 0, fmt.Errorf("service.reservation.CreateReservation: %w", err)
+		return nil, fmt.Errorf("service.reservation.CreateReservation: %w", err)
 	}
 	if user.CenterID != spot.CenterID {
-		return 0, domain.ErrUserFromDifferentCenter
+		return nil, domain.ErrUserFromDifferentCenter
 	}
 
 	if spot.RestrictionGroup != domain.CategoryNone && user.Category != spot.RestrictionGroup {
-		return 0, domain.ErrNoAccessToSpot
+		return nil, domain.ErrNoAccessToSpot
 	}
 
 	id, err := rs.reservationRepository.Create(ctx, reservation)
 	if err != nil {
-		return 0, fmt.Errorf("service.reservation.CreateReservation: %w", err)
+		return nil, fmt.Errorf("service.reservation.CreateReservation: %w", err)
 	}
 
-	return id, nil
+	reservation.ID = id
+
+	return reservation, nil
 }
 
 func (rs *ReservationService) GetByFilter(ctx context.Context, filter domain.ReservationFilter) ([]domain.ReservationInfo, error) {

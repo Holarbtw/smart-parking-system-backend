@@ -85,7 +85,7 @@ func (handler *ReservationHandler) CreateReservation(w http.ResponseWriter, req 
 		r.PlannedEnd = *reservation.EndTime
 	}
 
-	id, err := handler.reservationService.CreateReservation(req.Context(), *r)
+	res, err := handler.reservationService.CreateReservation(req.Context(), *r)
 
 	if err != nil {
 		handleDetailedError(w, req, err)
@@ -94,7 +94,7 @@ func (handler *ReservationHandler) CreateReservation(w http.ResponseWriter, req 
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(createReservation{ID: id})
+	json.NewEncoder(w).Encode(createReservation{ID: res.ID})
 }
 
 // @Summary Get my reservations
