@@ -59,3 +59,7 @@ type BusinessCenterRepository interface {
 	GetAll(ctx context.Context) ([]domain.BusinessCenter, error)
 	GetFloors(ctx context.Context, ID int) ([]int, error)
 }
+
+type AdminLogsRepository interface {
+	Create(ctx context.Context, log domain.AdminAuditLog) error
+}
