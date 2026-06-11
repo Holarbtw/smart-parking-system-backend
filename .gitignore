@@ -1,0 +1,12 @@
+.vscode/
+
+.env
+backend/*.out
+
+**/node_modules/
+
+mobile/.gradle/
+mobile/build/
+mobile/*/build/
+/mobile/.idea/
+/.idea/
